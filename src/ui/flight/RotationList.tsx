@@ -50,6 +50,7 @@ export function RotationList({
           times={flightTimes(leg, undefined, 'airline')}
           now={now}
           time={time}
+          showPlanned
         />
         <p className="leg-card__footer">
           <span className="leg-card__flight">{leg.flightNumber}</span>

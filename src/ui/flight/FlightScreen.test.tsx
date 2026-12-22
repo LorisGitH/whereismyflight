@@ -119,10 +119,11 @@ describe('the Tracked Flight screen', () => {
       '25 min at CDG, needs 35',
       expect.stringContaining('AF1504 CDG → NCE'),
     ]);
-    expect(legs[0]).toContain('08:03Departed');
-    expect(legs[0]).toContain('Landed');
+    expect(legs[0]).toContain('08:03DepartedPlanned 08:00');
+    expect(legs[0]).toContain('09:35LandedPlanned 09:30');
     expect(legs[2]).toContain('In the air · Inbound');
-    expect(legs[2]).toContain('14:05Expected');
+    expect(legs[2]).toContain('10:41DepartedPlanned 10:30');
+    expect(legs[2]).toContain('14:05ExpectedPlanned 14:00');
     expect(legs[2]).toContain('3h 05m left');
     expect(legs[4]).toContain('Your flight');
     expect(legs[4]).toContain('14:40');

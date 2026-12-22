@@ -69,6 +69,7 @@ export const en = {
     onTime: 'On time',
     left: '{{duration}} left',
     leavesIn: 'Leaves in {{duration}}',
+    planned: 'Planned {{time}}',
     departure: {
       predicted: 'Estimate',
       actual: 'Departed',
