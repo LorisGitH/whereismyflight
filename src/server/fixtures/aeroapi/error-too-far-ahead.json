@@ -1,0 +1,6 @@
+{
+  "title": "Invalid argument",
+  "reason": "INVALID_ARGUMENT",
+  "detail": "Invalid end bound: time is too far in the future (limit: 2 days)",
+  "status": 400
+}
