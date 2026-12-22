@@ -72,6 +72,8 @@ describe('the Tracked Flight screen', () => {
     expect(card.getByText('Leaves in 3h 40m')).toBeInTheDocument();
     expect(card.getByText('16:10')).toBeInTheDocument();
     expect(card.getByText('Estimate')).toBeInTheDocument();
+    expect(card.getByText('Planned 14:30')).toBeInTheDocument();
+    expect(card.getByText('Planned 16:00')).toBeInTheDocument();
     expect(card.getByText('F-GKXC · A320neo')).toBeInTheDocument();
 
     const prediction = section('Why 14:40');

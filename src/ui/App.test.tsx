@@ -222,6 +222,41 @@ describe('settings', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows the Monthly Budget spent this month', async () => {
+    const user = userEvent.setup();
+    renderApp({
+      proxy: fakeProxy(ACCESS_CODE, true, {
+        budget: {
+          ok: true,
+          value: { spentUsd: 0.43, limitUsd: 4.5, resetsOn: '2027-01-01' },
+        },
+      }),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+
+    const budget = within(
+      await screen.findByRole('region', { name: 'Monthly Budget' }),
+    );
+    expect(await budget.findByText('$0.43 of $4.50')).toBeInTheDocument();
+    expect(budget.getByText('Resets on Fri 1 Jan')).toBeInTheDocument();
+  });
+
+  it('says when the Monthly Budget cannot be read', async () => {
+    const user = userEvent.setup();
+    renderApp({
+      proxy: fakeProxy(ACCESS_CODE, true, {
+        budget: { ok: false, error: 'providerUnavailable' },
+      }),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Settings' }));
+
+    expect(
+      await screen.findByText("Couldn't read the Monthly Budget right now."),
+    ).toBeInTheDocument();
+  });
+
   it('says when the phone cannot store anything', async () => {
     const broken: SettingsRepository = {
       load: () => Promise.reject(new Error('blocked')),

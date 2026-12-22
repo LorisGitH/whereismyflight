@@ -9,6 +9,7 @@ import { localDate, type Instant } from '../domain/time';
 import { FlightScreen } from './flight/FlightScreen';
 import { BackIcon, SettingsIcon } from './icons';
 import { AccessCodeForm } from './settings/AccessCodeForm';
+import { BudgetCard } from './settings/BudgetCard';
 import { HomeScreen } from './trackedFlights/HomeScreen';
 
 interface AppProps {
@@ -123,17 +124,20 @@ export function App({
     }
     if (screen.kind === 'settings') {
       return (
-        <section className="card" aria-labelledby="settings-access-title">
-          <h2 id="settings-access-title" className="card__title">
-            {t('accessCode.title')}
-          </h2>
-          <AccessCodeForm
-            proxy={proxy}
-            initialCode={settings.accessCode}
-            submitLabel={t('accessCode.save')}
-            onAccepted={saveAccessCode}
-          />
-        </section>
+        <>
+          <section className="card" aria-labelledby="settings-access-title">
+            <h2 id="settings-access-title" className="card__title">
+              {t('accessCode.title')}
+            </h2>
+            <AccessCodeForm
+              proxy={proxy}
+              initialCode={settings.accessCode}
+              submitLabel={t('accessCode.save')}
+              onAccepted={saveAccessCode}
+            />
+          </section>
+          <BudgetCard proxy={proxy} accessCode={settings.accessCode} />
+        </>
       );
     }
     return (

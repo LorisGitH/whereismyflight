@@ -61,6 +61,8 @@ function setUp(
       calls.push(`position ${code} ${registration}`);
       return Promise.resolve(position);
     },
+    fetchBudget: () =>
+      Promise.resolve({ ok: false, error: 'providerUnavailable' }),
   };
   const repository = {
     save: (record: TrackedFlightRecord) => {
@@ -160,6 +162,8 @@ describe('createTrackedFlightRefresher', () => {
         return Promise.resolve({ ok: true, value: answer() });
       },
       fetchPosition: () => Promise.resolve({ ok: true, value: AIRBORNE }),
+      fetchBudget: () =>
+        Promise.resolve({ ok: false, error: 'providerUnavailable' }),
     };
     const repository = { save: () => Promise.resolve() } as Pick<
       TrackedFlightRepository,

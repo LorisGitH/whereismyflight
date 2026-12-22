@@ -221,6 +221,46 @@ dd {
   font-weight: 700;
 }
 
+/* The Monthly Budget in Settings */
+
+.budget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.budget .card__title {
+  margin-bottom: 0;
+}
+
+.budget__amount {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget__bar {
+  position: relative;
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+
+.budget__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--share) * 100%);
+  border-radius: 999px;
+  background: var(--color-accent);
+}
+
+.budget__bar--used-up::after {
+  background: var(--color-late);
+}
+
 /* Forms */
 
 .form {
