@@ -1,4 +1,4 @@
-import type { AircraftType } from './aircraft';
+import type { AircraftType } from './aircraft.ts';
 
 type SizeCategory = 'regional' | 'narrowbody' | 'widebody';
 

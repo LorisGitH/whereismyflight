@@ -37,6 +37,10 @@ export default defineConfig({
       },
     }),
   ],
+  server: {
+    // `pnpm dev` also starts the Proxy (`dev:proxy`), on the PORT of .env.local (8787 in .env.example).
+    proxy: { '/api': 'http://localhost:8787' },
+  },
   test: {
     setupFiles: ['./src/test/setup.ts'],
     restoreMocks: true,

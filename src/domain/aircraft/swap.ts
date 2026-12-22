@@ -1,4 +1,4 @@
-import type { Registration } from './aircraft';
+import type { Registration } from './aircraft.ts';
 
 /** The airline replaced the Aircraft of an Operating Flight. */
 export interface Swap {

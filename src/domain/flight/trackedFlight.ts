@@ -1,9 +1,9 @@
-import { isCalendarDate, type CalendarDate } from '../calendarDate';
+import { isCalendarDate, type CalendarDate } from '../calendarDate.ts';
 import {
   parseTicketedFlightNumber,
   type TicketedFlightNumber,
   type TicketedFlightNumberError,
-} from './ticketedFlightNumber';
+} from './ticketedFlightNumber.ts';
 
 /**
  * A flight the Traveller follows: the Ticketed Flight Number and the departure date,

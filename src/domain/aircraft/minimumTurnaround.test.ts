@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { minimumTurnaround } from './minimumTurnaround';
+import { minimumTurnaround } from './minimumTurnaround.ts';
 
 describe('minimumTurnaround', () => {
   it.each([

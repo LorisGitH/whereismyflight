@@ -6,8 +6,11 @@
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "pnpm run \"/^dev:/\"",
+    "dev:web": "vite",
+    "dev:proxy": "node --watch --env-file-if-exists=.env.local src/server/main.ts",
     "build": "tsc -b && vite build",
+    "start": "node src/server/main.ts",
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "lint": "eslint . --max-warnings 0",
@@ -52,5 +55,8 @@
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "workbox-window": "^7.4.1"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

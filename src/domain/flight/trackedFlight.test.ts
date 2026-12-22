@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTrackedFlight } from './trackedFlight';
+import { parseTrackedFlight } from './trackedFlight.ts';
 
 describe('parseTrackedFlight', () => {
   it('pairs a Ticketed Flight Number with its departure date', () => {

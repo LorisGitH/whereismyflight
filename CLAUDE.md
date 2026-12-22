@@ -8,6 +8,8 @@ Run tools through mise (versions pinned in `mise.toml`), e.g. `mise exec -- pnpm
 
 - Layers and what each may import are in the README's "Project structure"; ESLint enforces them, and `eslint.config.test.ts` checks the rules themselves.
 - Use the vocabulary of `CONTEXT.md` in code, tests, issues and commits (Tracked Flight, Aircraft, Registration, Rotation, Leg…), not the synonyms it lists under _Avoid_.
+- Relative imports in `src/domain` and `src/server` end in `.ts`: the Proxy runs on Node's type stripping, which doesn't guess extensions. `tsconfig.server.json` (module `nodenext`) covers both folders and enforces it.
+- The Proxy never logs Access Codes, keys, URLs or flight numbers: only the method, route pattern and status.
 - TypeScript stays on 6.0.x: typescript-eslint's typed rules don't support TypeScript 7 yet.
 - pnpm refuses packages published less than a day ago. Pick an older version instead of adding `minimumReleaseAgeExclude` entries.
 - Every UI string goes in `src/ui/i18n/locales/en.ts`. The interface is English only (ADR 0009).

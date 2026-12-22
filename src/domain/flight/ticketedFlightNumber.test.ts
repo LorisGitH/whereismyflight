@@ -3,7 +3,7 @@ import {
   formatTicketedFlightNumber,
   parseTicketedFlightNumber,
   type TicketedFlightNumber,
-} from './ticketedFlightNumber';
+} from './ticketedFlightNumber.ts';
 
 function parsed(input: string): TicketedFlightNumber {
   const result = parseTicketedFlightNumber(input);

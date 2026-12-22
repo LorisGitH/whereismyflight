@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { leg, utc } from './legFixtures';
-import { predictDeparture, type Prediction } from './prediction';
-import { buildRotation, type Rotation } from './rotation';
-import type { Leg, LegStatus } from './leg';
+import { leg, utc } from './legFixtures.ts';
+import { predictDeparture, type Prediction } from './prediction.ts';
+import { buildRotation, type Rotation } from './rotation.ts';
+import type { Leg, LegStatus } from './leg.ts';
 
 function rotationOf(legs: Leg[]): Rotation {
   const result = buildRotation(legs, 'tracked');

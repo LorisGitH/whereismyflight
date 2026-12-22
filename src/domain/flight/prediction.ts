@@ -1,11 +1,11 @@
-import type { AircraftType } from '../aircraft/aircraft';
+import type { AircraftType } from '../aircraft/aircraft.ts';
 import {
   minimumTurnaround,
   type MinimumTurnaround,
-} from '../aircraft/minimumTurnaround';
-import { minutesBetween, type Instant } from '../time';
-import { mostReliableTime, type AirlineTimeKind, type Leg } from './leg';
-import type { Rotation } from './rotation';
+} from '../aircraft/minimumTurnaround.ts';
+import { minutesBetween, type Instant } from '../time.ts';
+import { mostReliableTime, type AirlineTimeKind, type Leg } from './leg.ts';
+import type { Rotation } from './rotation.ts';
 
 /** How each step of the Predicted Departure was reached, for the UI to show. */
 export interface PredictionSteps {
