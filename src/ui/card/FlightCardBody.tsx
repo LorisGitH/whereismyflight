@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlightTimes } from '../../domain/flight/flightTimes';
-import type { Leg } from '../../domain/flight/leg';
+import type { Airport, Leg } from '../../domain/flight/leg';
 import {
   flightMinutes,
   legProgress,
@@ -24,6 +24,8 @@ interface FlightCardBodyProps {
   arrivalNote?: Note;
   /** Says how long until departure, under the flight time. */
   countdown?: boolean;
+  /** Adds the scheduled time under an actual or expected time that differs from it. */
+  showPlanned?: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export function FlightCardBody({
   departureNote,
   arrivalNote,
   countdown = false,
+  showPlanned = false,
 }: FlightCardBodyProps) {
   const { t } = useTranslation();
   const left = minutesLeft(leg, now);
@@ -48,6 +51,23 @@ export function FlightCardBody({
   };
   const arrival = arrivalNote ?? {
     text: t(`card.arrival.${times.arrivalSource}`),
+  };
+
+  /** "Planned 08:00" when the time shown is the airline's actual or expected one, and moved. */
+  const planned = (
+    shown: Instant,
+    source: FlightTimes['departureSource'],
+    scheduled: Instant,
+    airport: Airport,
+  ) => {
+    if (!showPlanned || source === 'scheduled' || source === 'predicted') {
+      return null;
+    }
+    const plannedTime = time.clockTime(scheduled, airport);
+    if (plannedTime === time.clockTime(shown, airport)) return null;
+    return (
+      <span className="note">{t('card.planned', { time: plannedTime })}</span>
+    );
   };
 
   return (
@@ -69,6 +89,12 @@ export function FlightCardBody({
             {time.clockTime(times.departure, leg.origin)}
           </span>
           <NoteText note={departure} />
+          {planned(
+            times.departure,
+            times.departureSource,
+            leg.departure.scheduled,
+            leg.origin,
+          )}
         </span>
         <span className="times__middle">
           <span className="pill">
@@ -89,6 +115,12 @@ export function FlightCardBody({
             {time.clockTime(times.arrival, leg.destination)}
           </span>
           <NoteText note={arrival} />
+          {planned(
+            times.arrival,
+            times.arrivalSource,
+            leg.arrival.scheduled,
+            leg.destination,
+          )}
         </span>
       </span>
     </span>
