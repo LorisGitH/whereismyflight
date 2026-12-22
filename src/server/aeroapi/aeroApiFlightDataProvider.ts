@@ -47,7 +47,7 @@ export function createAeroApiFlightDataProvider(options: {
 
   const records = async (key: string, ident: string, query: FlightsQuery) => {
     const raw = await upstream.call(
-      { key, costUsd: AEROAPI_COST_PER_RESULT_SET_USD, ttlMs: TTL_MS },
+      { key, cost: AEROAPI_COST_PER_RESULT_SET_USD, ttlMs: TTL_MS },
       () => client.flights(ident, { ...query, maxPages: 1 }),
     );
     return raw.flatMap((flight) => readFlightRecord(flight) ?? []);

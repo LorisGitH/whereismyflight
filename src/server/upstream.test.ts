@@ -26,7 +26,7 @@ function setUp(limitUsd = 1) {
 
 const REQUEST = {
   key: 'flight:AF1234:2026-12-22',
-  costUsd: 0.01,
+  cost: 0.01,
   ttlMs: 180_000,
 };
 

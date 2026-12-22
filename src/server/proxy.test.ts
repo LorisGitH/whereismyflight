@@ -51,7 +51,7 @@ async function start(options: { limitUsd?: number } = {}) {
       upstream.call(
         {
           key: `flight:${flightNumber ?? ''}:${date ?? ''}`,
-          costUsd: 0.01,
+          cost: 0.01,
           ttlMs: 60_000,
         },
         () => {

@@ -2,7 +2,11 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { createFileBudgetStore, createMonthlyBudget } from './budget.ts';
+import {
+  createDailyLimit,
+  createFileBudgetStore,
+  createMonthlyBudget,
+} from './budget.ts';
 
 const DEC_22 = Date.parse('2026-12-22T10:00Z');
 const JAN_01 = Date.parse('2027-01-01T00:00Z');
@@ -72,5 +76,21 @@ describe('createMonthlyBudget', () => {
     expect(createFileBudgetStore(file).load()).toBeUndefined();
     writeFileSync(file, 'not json');
     expect(createFileBudgetStore(file).load()).toBeUndefined();
+  });
+});
+
+describe('createDailyLimit', () => {
+  it('allows a number of calls per UTC day', () => {
+    let now = Date.parse('2026-12-22T23:59:00Z');
+    const limit = createDailyLimit({ maxCalls: 2, now: () => now });
+
+    limit.record(1);
+    limit.record(1);
+    expect(limit.canAfford(1)).toBe(false);
+    expect(limit.resetsOn()).toBe('2026-12-23');
+
+    now = Date.parse('2026-12-23T00:00:00Z');
+    expect(limit.canAfford(1)).toBe(true);
+    expect(limit.resetsOn()).toBe('2026-12-24');
   });
 });
