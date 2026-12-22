@@ -1,11 +1,20 @@
 import { createServer } from 'node:http';
 import { createAeroApiClient } from './aeroapi/aeroApiClient.ts';
 import { createAeroApiFlightDataProvider } from './aeroapi/aeroApiFlightDataProvider.ts';
-import { createFileBudgetStore, createMonthlyBudget } from './budget.ts';
+import { createAdsbLolPositionSource } from './adsblol/adsbLolPositionSource.ts';
+import {
+  createDailyLimit,
+  createFileBudgetStore,
+  createMonthlyBudget,
+} from './budget.ts';
 import { ConfigError, readConfig, type Config } from './config.ts';
 import { createProxy, type ApiRoute } from './proxy.ts';
 import { createFlightRoute } from './routes/flightRoute.ts';
+import { createPositionRoute } from './routes/positionRoute.ts';
 import { createUpstream } from './upstream.ts';
+
+/** Below adsb.lol's 500 a day per IP, leaving room for a restart's lost count. */
+const ADSB_LOL_DAILY_CALLS = 400;
 
 function configOrExit(): Config {
   try {
@@ -26,15 +35,21 @@ const budget = createMonthlyBudget({
     ? { store: createFileBudgetStore(config.budgetFile) }
     : {}),
 });
-const upstream = createUpstream({ budget, now });
 const flightDataProvider = createAeroApiFlightDataProvider({
   client: createAeroApiClient({ apiKey: config.aeroApiKey }),
-  upstream,
+  upstream: createUpstream({ budget, now }),
   now,
 });
-// The position route (#8) goes here too, through the same Upstream.
+// adsb.lol is free, but allows 500 requests a day per IP without a key.
+const positionSource = createAdsbLolPositionSource({
+  upstream: createUpstream({
+    budget: createDailyLimit({ maxCalls: ADSB_LOL_DAILY_CALLS, now }),
+    now,
+  }),
+});
 const routes: ApiRoute[] = [
   createFlightRoute({ provider: flightDataProvider, now }),
+  createPositionRoute({ source: positionSource }),
 ];
 
 const server = createServer(

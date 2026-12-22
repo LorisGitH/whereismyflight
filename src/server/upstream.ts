@@ -1,6 +1,6 @@
 import type { CalendarDate } from '../domain/calendarDate.ts';
 import type { Instant } from '../domain/time.ts';
-import type { MonthlyBudget } from './budget.ts';
+import type { SpendingLimit } from './budget.ts';
 
 export class BudgetReachedError extends Error {
   override name = 'BudgetReachedError';
@@ -15,8 +15,8 @@ export class BudgetReachedError extends Error {
 export interface UpstreamRequest {
   /** Identifies the answer in the cache, e.g. `flight:AF1234:2026-12-22`. */
   key: string;
-  /** What one call costs at the provider, in US dollars (0 for free sources). */
-  costUsd: number;
+  /** What one call costs, in the unit of the Upstream's limit (US dollars, or 1 call). */
+  cost: number;
   /** How long the answer is reused. */
   ttlMs: number;
 }
@@ -30,7 +30,8 @@ export interface Upstream {
 const MAX_ENTRIES = 500;
 
 export function createUpstream(options: {
-  budget: MonthlyBudget;
+  /** The Monthly Budget for AeroAPI, a daily call limit for adsb.lol. */
+  budget: SpendingLimit;
   now: () => Instant;
 }): Upstream {
   const { budget, now } = options;
@@ -48,19 +49,19 @@ export function createUpstream(options: {
 
   return {
     async call<T>(
-      { key, costUsd, ttlMs }: UpstreamRequest,
+      { key, cost, ttlMs }: UpstreamRequest,
       fetch: () => Promise<T>,
     ) {
       const cached = answers.get(key);
       if (cached && cached.expires >= now()) return cached.value as T;
       const pending = inFlight.get(key);
       if (pending) return (await pending) as T;
-      if (!budget.canAfford(costUsd))
+      if (!budget.canAfford(cost))
         throw new BudgetReachedError(budget.resetsOn());
 
       // A failed call is neither cached nor charged: providers bill the answers they send.
       const request = fetch().then((value) => {
-        budget.record(costUsd);
+        budget.record(cost);
         remember(key, value, ttlMs);
         return value;
       });

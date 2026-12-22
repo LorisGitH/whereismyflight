@@ -9,3 +9,12 @@ export interface Assignment {
   registration: Registration;
   aircraftType: AircraftType;
 }
+
+// Two to ten letters, digits and hyphens, starting with a letter or digit (F-HTYA, N12345).
+const REGISTRATION = /^[A-Z0-9][A-Z0-9-]{1,9}$/;
+
+/** Reads a Registration typed or received in any case; `undefined` when it can't be one. */
+export function parseRegistration(input: string): Registration | undefined {
+  const registration = input.trim().toUpperCase();
+  return REGISTRATION.test(registration) ? registration : undefined;
+}
