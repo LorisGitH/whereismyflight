@@ -1,0 +1,3 @@
+# Refresh while open, no push notifications
+
+A Tracked Flight is refreshed when the Traveller opens it, every few minutes while the app stays open and visible, and on demand with a refresh button. It always shows how old its data is. Tracked Flights beyond the Lookahead Window (about 2 days) are not looked up at all. Push notifications for Swaps or slipping departures were considered. They would require the Proxy to store each Tracked Flight and the phone's push subscription and to poll the Flight Data Provider in the background, which contradicts [ADR 0005](0005-minimal-short-lived-storage-on-the-phone.md) and would use far more of the Monthly Budget. This decision can be reopened later.

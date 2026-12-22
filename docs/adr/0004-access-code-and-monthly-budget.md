@@ -1,0 +1,3 @@
+# Access Code and Monthly Budget protect the Proxy
+
+The Proxy is on a public URL, so anyone who found it could spend the Flight Data Provider credit, or run up a bill once the free credit is gone. It refuses every request that lacks the Access Code, which the Traveller types once into the app and which is kept on the phone. It also counts its own spending against a Monthly Budget set inside the free credit, and refuses new lookups once that is reached, so the app can never cost money. Accounts were unnecessary for a single Traveller, and per-IP rate limits alone would still let a stranger use up the month.

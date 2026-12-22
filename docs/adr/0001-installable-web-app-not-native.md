@@ -1,0 +1,3 @@
+# An installable web app, not a native iPhone app
+
+WhereIsMyFlight is a web app the Traveller adds to their iPhone home screen, built with the same stack and standards as letsgetfit (React, Vite, TypeScript, Dexie, Vitest, ESLint-enforced layers). A native SwiftUI app would give better background refresh, widgets and Live Activities, but it would need a $99/year Apple Developer account to stay installed for more than 7 days, a Mac with Xcode for every change, and none of letsgetfit's tooling would carry over. The app only needs to refresh while it is open ([ADR 0006](0006-refresh-while-open-no-push.md)), which a web app does well.

@@ -1,0 +1,3 @@
+# Minimal, short-lived storage on the phone
+
+The phone stores only what the app needs, and only until the flight is over. For each Tracked Flight that is its Ticketed Flight Number, its date, the Registration last seen (to detect a Swap) and the last Snapshot (to show something offline). It also keeps the Access Code and the Time View and Clock choices. A Tracked Flight and everything about it is deleted automatically once it has landed, or 24 h after its scheduled departure. Storage is IndexedDB through Dexie, behind repository interfaces, as in letsgetfit. Nothing is ever stored on the Proxy.

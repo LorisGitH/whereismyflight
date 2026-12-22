@@ -1,0 +1,3 @@
+# Predicted Departure from the Inbound Leg and a Minimum Turnaround table
+
+The Predicted Departure is computed by a pure domain rule: the Inbound Leg's arrival (actual, else estimated, else scheduled) plus the Minimum Turnaround for the Aircraft Type, never earlier than the scheduled departure. Minimum Turnarounds come from a small built-in table by Aircraft Type, with defaults by aircraft size (e.g. ~35 min narrowbody, ~75 min widebody). The table is not editable in the app. The app shows each step of the calculation and labels the result as an estimate. The Traveller can switch to the Airline Times at any time. A model trained on historical delays would be more accurate, but it would need data we don't have and couldn't be pinned down by tests.

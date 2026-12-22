@@ -1,0 +1,3 @@
+# Hosted on traquenard at flight.lallard.com
+
+WhereIsMyFlight is a Project in the `loris` Tenant on traquenard, served at `flight.lallard.com`, like letsgetfit. The repo owes the Cluster a public arm64 image on `ghcr.io/lorisgith/whereismyflight`, built on every push to `main`. That image runs the Proxy, which also serves the app, as a non-root user on a non-root port, and sends a `Content-Security-Policy` header that only allows connections to its own origin. The Flight Data Provider key, the Access Code and the Monthly Budget reach the container as a traquenard secret. traquenard's bump workflow rolls each new tag out.
