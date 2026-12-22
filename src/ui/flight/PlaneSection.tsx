@@ -4,6 +4,7 @@ import { whereabouts } from '../../domain/aircraft/whereabouts';
 import type { Rotation } from '../../domain/flight/rotation';
 import type { TrackedFlightRecord } from '../../domain/flight/trackedFlightRecord';
 import { formatLocalTime } from '../time';
+import type { TimeFormatter } from '../timeFormat';
 import { describeLegTimes } from './describeLegTimes';
 import { describeWhereabouts } from './describeWhereabouts';
 
@@ -12,6 +13,7 @@ interface PlaneSectionProps {
   rotation: Rotation | undefined;
   /** The phone's time zone, for when a Swap was seen. */
   timeZone: string;
+  time: TimeFormatter;
 }
 
 /** The Assignment, any Swap, and where the Aircraft is right now. */
@@ -19,6 +21,7 @@ export function PlaneSection({
   record,
   rotation,
   timeZone,
+  time,
 }: PlaneSectionProps) {
   const { t } = useTranslation();
   const { snapshot, lastSwap } = record;
@@ -50,7 +53,9 @@ export function PlaneSection({
       ) : (
         <>
           <p className="plane__identity">{t('plane.unassigned')}</p>
-          <p>{describeLegTimes(snapshot.flight.operatingFlight.leg, t)}</p>
+          <p>
+            {describeLegTimes(snapshot.flight.operatingFlight.leg, t, time)}
+          </p>
           {plannedAircraftType && (
             <p className="muted">
               {t('plane.planned', {
@@ -63,7 +68,7 @@ export function PlaneSection({
       {assignment && position && rotation && (
         <>
           <p className="plane__whereabouts">
-            {describeWhereabouts(whereabouts(position, rotation), t)}
+            {describeWhereabouts(whereabouts(position, rotation), t, time)}
           </p>
           <p className="credit">{t('plane.positionCredit')}</p>
         </>

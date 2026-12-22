@@ -12,11 +12,13 @@ import { formatTicketedFlightNumber } from '../../domain/flight/ticketedFlightNu
 import type { TrackedFlightRecord } from '../../domain/flight/trackedFlightRecord';
 import type { TrackedFlightRepository } from '../../domain/flight/trackedFlightRepository';
 import type { ProxyProblem } from '../../domain/proxyApi';
+import type { Clock, TimeView } from '../../domain/settings/settings';
 import { minutesBetween, type Instant } from '../../domain/time';
 import { formatLocalTime } from '../time';
+import { createTimeFormatter } from '../timeFormat';
 import { describeProblem } from './describeProblem';
 import { PlaneSection } from './PlaneSection';
-import { PredictionSection } from './PredictionSection';
+import { DepartureSection } from './DepartureSection';
 import {
   createRefreshLoop,
   documentVisibility,
@@ -24,6 +26,7 @@ import {
   type RefreshLoop,
 } from './refreshLoop';
 import { RotationList } from './RotationList';
+import { TimeSwitches } from './TimeSwitches';
 
 interface FlightScreenProps {
   id: string;
@@ -33,6 +36,10 @@ interface FlightScreenProps {
   /** The phone's time zone, for when data was fetched. */
   timeZone: string;
   visibility?: PageVisibility;
+  timeView: TimeView;
+  clock: Clock;
+  onTimeView: (timeView: TimeView) => void;
+  onClock: (clock: Clock) => void;
 }
 
 type View =
@@ -57,6 +64,10 @@ export function FlightScreen({
   now,
   timeZone,
   visibility = documentVisibility,
+  timeView,
+  clock,
+  onTimeView,
+  onClock,
 }: FlightScreenProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<View>({ status: 'loading' });
@@ -172,6 +183,7 @@ export function FlightScreen({
   // Offline with a Snapshot, the "Offline · updated" line says it all.
   const showProblem = problem && !(problem.error === 'unreachable' && snapshot);
   const refreshable = isRefreshable(record, now());
+  const time = createTimeFormatter(clock, timeZone, now());
   const beyondLookahead = !isWithinLookahead(trackedFlight.date, now());
 
   return (
@@ -197,10 +209,7 @@ export function FlightScreen({
             </p>
             <p>
               {t('flight.scheduledDeparture', {
-                time: formatLocalTime(
-                  leg.departure.scheduled,
-                  leg.origin.timeZone,
-                ),
+                time: time.at(leg.departure.scheduled, leg.origin),
               })}
             </p>
           </>
@@ -225,6 +234,17 @@ export function FlightScreen({
           )}
         </div>
       </header>
+      <TimeSwitches
+        timeView={timeView}
+        clock={clock}
+        onTimeView={onTimeView}
+        onClock={onClock}
+      />
+      {time.zoneName && (
+        <p className="muted">
+          {t('switches.deviceZone', { zone: time.zoneName })}
+        </p>
+      )}
       {beyondLookahead && !problem && (
         <p className="muted">{t('problem.beyondLookahead')}</p>
       )}
@@ -239,12 +259,17 @@ export function FlightScreen({
             record={record}
             rotation={rotation}
             timeZone={timeZone}
+            time={time}
           />
-          <PredictionSection
+          <DepartureSection
+            leg={leg}
             prediction={prediction}
-            timeZone={leg.origin.timeZone}
+            timeView={timeView}
+            time={time}
           />
-          {assignment && rotation && <RotationList rotation={rotation} />}
+          {assignment && rotation && (
+            <RotationList rotation={rotation} time={time} />
+          )}
         </>
       )}
     </article>

@@ -95,7 +95,6 @@ describe('summarizeTrackedFlight', () => {
       route,
       registration: 'F-GKXC',
       departure: utc('2026-12-22T13:40'),
-      timeZone: 'Europe/Paris',
       predicted: true,
       delayMinutes: 10,
     });
@@ -109,7 +108,6 @@ describe('summarizeTrackedFlight', () => {
       route,
       registration: 'F-GKXC',
       departure: utc('2026-12-22T13:30'),
-      timeZone: 'Europe/Paris',
       predicted: false,
     });
   });

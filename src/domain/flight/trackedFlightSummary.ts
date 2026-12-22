@@ -23,8 +23,6 @@ export type TrackedFlightSummary =
       registration: Registration;
       /** The Predicted Departure, else the airline's most reliable departure time. */
       departure: Instant;
-      /** The departure airport's time zone, to show `departure` in. */
-      timeZone: string;
       predicted: boolean;
       /** Minutes after the scheduled departure, when predicted. */
       delayMinutes?: number;
@@ -50,7 +48,6 @@ export function summarizeTrackedFlight(
     kind: 'assigned' as const,
     route,
     registration: assignment.registration,
-    timeZone: leg.origin.timeZone,
   };
   const rotation = buildRotation(snapshot.flight.legs, leg.id);
   const prediction = rotation.ok
