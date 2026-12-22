@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { ApiError } from './apiError.ts';
 import { createMonthlyBudget } from './budget.ts';
 import { createProxy, type ApiRoute } from './proxy.ts';
 import { createUpstream } from './upstream.ts';
@@ -63,12 +64,17 @@ async function start(options: { limitUsd?: number } = {}) {
     path: '/api/broken',
     handle: () => Promise.reject(new Error('AF1234 lookup exploded')),
   };
+  const refusing: ApiRoute = {
+    path: '/api/refusing',
+    handle: () =>
+      Promise.reject(new ApiError(404, { error: 'flightNotFound' })),
+  };
 
   server = createServer(
     createProxy({
       accessCode: ACCESS_CODE,
       staticDir: staticDir(),
-      routes: [echoFlight, failing],
+      routes: [echoFlight, failing, refusing],
       log: (line) => logs.push(line),
     }),
   );
@@ -157,6 +163,15 @@ describe('the Proxy API', () => {
     const response = await api('/api/nothing-here');
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: 'notFound' });
+  });
+
+  it('answers with the status and body a route chose', async () => {
+    const { api, logs } = await start();
+
+    const response = await api('/api/refusing');
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: 'flightNotFound' });
+    expect(logs).toContain('GET /api/refusing 404');
   });
 
   it('hides a failing route behind a 500', async () => {

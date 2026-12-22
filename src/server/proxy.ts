@@ -4,6 +4,7 @@ import type {
   ServerResponse,
 } from 'node:http';
 import { accessCodeMatches } from './accessCode.ts';
+import { ApiError } from './apiError.ts';
 import { serveStatic } from './static.ts';
 import { BudgetReachedError } from './upstream.ts';
 
@@ -89,6 +90,10 @@ async function handleApi(
   try {
     answer(pattern, 200, await match.route.handle(match.params));
   } catch (error) {
+    if (error instanceof ApiError) {
+      answer(pattern, error.status, error.body);
+      return;
+    }
     if (error instanceof BudgetReachedError) {
       answer(pattern, 429, { error: 'budgetReached', until: error.until });
       return;

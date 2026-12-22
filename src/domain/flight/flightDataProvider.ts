@@ -1,4 +1,8 @@
-import type { Assignment, Registration } from '../aircraft/aircraft.ts';
+import type {
+  AircraftType,
+  Assignment,
+  Registration,
+} from '../aircraft/aircraft.ts';
 import type { Instant } from '../time.ts';
 import type { Leg } from './leg.ts';
 import type { TrackedFlight } from './trackedFlight.ts';
@@ -10,15 +14,22 @@ export interface OperatingFlight {
   codeshare: boolean;
   /** Absent while the flight is Unassigned. */
   assignment?: Assignment;
+  /** The Aircraft Type the airline plans, often known before the Assignment. */
+  plannedAircraftType?: AircraftType;
 }
+
+export type OperatingFlightLookup =
+  | { found: true; operatingFlight: OperatingFlight }
+  /**
+   * `beyondLookahead`: the provider can't see that far ahead yet, so the flight may
+   * still exist.
+   */
+  | { found: false; reason: 'notFound' | 'beyondLookahead' };
 
 /** The paid flight data service (FlightAware AeroAPI, ADR 0003). Implemented in `src/server`. */
 export interface FlightDataProvider {
-  /** Resolves a Tracked Flight to its Operating Flight; `undefined` when it doesn't exist. */
-  findOperatingFlight(
-    flight: TrackedFlight,
-  ): Promise<OperatingFlight | undefined>;
-  /** Every Leg the Aircraft flies or flew within about a day before `before`. */
+  findOperatingFlight(flight: TrackedFlight): Promise<OperatingFlightLookup>;
+  /** Every Leg the Aircraft flies or flew in the 30 hours or so before `before`. */
   legsOfAircraft(
     registration: Registration,
     before: Instant,

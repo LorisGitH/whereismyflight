@@ -9,8 +9,8 @@ export interface Airport {
 }
 
 /**
- * The times the airline publishes for one end of a Leg, at the gate (out of the gate on
- * departure, in at the gate on arrival).
+ * The times the airline publishes for one end of a Leg: at the gate (out of the gate on
+ * departure, in at the gate on arrival) when known, else on the runway.
  */
 export interface AirlineTimes {
   scheduled: Instant;
@@ -25,7 +25,7 @@ export type LegStatus =
 export interface Leg {
   /** The Flight Data Provider's identifier for this Leg; opaque to the domain. */
   id: string;
-  /** The Operating Flight's number, as the operating airline flies it (e.g. `AFR1234`). */
+  /** The Operating Flight's number, IATA form when known (e.g. `AF1504`), else ICAO. */
   flightNumber: string;
   origin: Airport;
   destination: Airport;
