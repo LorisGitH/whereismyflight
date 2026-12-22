@@ -1,0 +1,41 @@
+{
+  "ac": [
+    {
+      "hex": "392aeb",
+      "type": "adsb_icao",
+      "flight": "AFR92RH ",
+      "r": "F-GKXL",
+      "t": "A320",
+      "alt_baro": "ground",
+      "gs": 18.5,
+      "true_heading": 284.06,
+      "squawk": "1000",
+      "category": "A3",
+      "nav_qnh": 1007.0,
+      "nav_altitude_mcp": 4000,
+      "lat": 48.998127,
+      "lon": 2.558604,
+      "nic": 8,
+      "rc": 186,
+      "seen_pos": 25.794,
+      "version": 2,
+      "nac_p": 9,
+      "nac_v": 1,
+      "sil": 3,
+      "sil_type": "perhour",
+      "sda": 2,
+      "alert": 0,
+      "spi": 0,
+      "mlat": [],
+      "tisb": [],
+      "messages": 67618,
+      "seen": 25.8,
+      "rssi": -22.8
+    }
+  ],
+  "msg": "No error",
+  "now": 1797935903000,
+  "total": 1,
+  "ctime": 1797935903000,
+  "ptime": 0
+}
