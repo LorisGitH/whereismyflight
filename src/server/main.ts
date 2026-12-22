@@ -1,7 +1,11 @@
 import { createServer } from 'node:http';
+import { createAeroApiClient } from './aeroapi/aeroApiClient.ts';
+import { createAeroApiFlightDataProvider } from './aeroapi/aeroApiFlightDataProvider.ts';
 import { createFileBudgetStore, createMonthlyBudget } from './budget.ts';
 import { ConfigError, readConfig, type Config } from './config.ts';
 import { createProxy, type ApiRoute } from './proxy.ts';
+import { createFlightRoute } from './routes/flightRoute.ts';
+import { createUpstream } from './upstream.ts';
 
 function configOrExit(): Config {
   try {
@@ -14,16 +18,24 @@ function configOrExit(): Config {
 }
 
 const config = configOrExit();
+const now = Date.now;
 const budget = createMonthlyBudget({
   limitUsd: config.monthlyBudgetUsd,
-  now: Date.now,
+  now,
   ...(config.budgetFile
     ? { store: createFileBudgetStore(config.budgetFile) }
     : {}),
 });
-// The flight (#7) and position (#8) routes call their sources through an Upstream
-// (createUpstream) built on this budget.
-const routes: ApiRoute[] = [];
+const upstream = createUpstream({ budget, now });
+const flightDataProvider = createAeroApiFlightDataProvider({
+  client: createAeroApiClient({ apiKey: config.aeroApiKey }),
+  upstream,
+  now,
+});
+// The position route (#8) goes here too, through the same Upstream.
+const routes: ApiRoute[] = [
+  createFlightRoute({ provider: flightDataProvider, now }),
+];
 
 const server = createServer(
   createProxy({
