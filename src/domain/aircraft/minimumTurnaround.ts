@@ -41,6 +41,7 @@ const TYPES: Record<string, { name: string; size: SizeCategory }> = {
   // Narrowbodies
   BCS1: { name: 'A220-100', size: 'narrowbody' },
   BCS3: { name: 'A220-300', size: 'narrowbody' },
+  A318: { name: 'A318', size: 'narrowbody' },
   A319: { name: 'A319', size: 'narrowbody' },
   A320: { name: 'A320', size: 'narrowbody' },
   A321: { name: 'A321', size: 'narrowbody' },

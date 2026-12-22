@@ -5,6 +5,7 @@ import type { ProxyApi } from '../domain/proxyApi';
 import type { Settings } from '../domain/settings/settings';
 import type { SettingsRepository } from '../domain/settings/settingsRepository';
 import { localDate, type Instant } from '../domain/time';
+import { FlightScreen } from './flight/FlightScreen';
 import { AccessCodeForm } from './settings/AccessCodeForm';
 import { HomeScreen } from './trackedFlights/HomeScreen';
 
@@ -17,7 +18,8 @@ interface AppProps {
   timeZone?: string;
 }
 
-type Screen = 'home' | 'settings';
+type Screen =
+  { kind: 'home' } | { kind: 'settings' } | { kind: 'flight'; id: string };
 
 export function App({
   trackedFlights,
@@ -30,7 +32,7 @@ export function App({
   const [settings, setSettings] = useState<Settings | 'loading' | 'failed'>(
     'loading',
   );
-  const [screen, setScreen] = useState<Screen>('home');
+  const [screen, setScreen] = useState<Screen>({ kind: 'home' });
 
   useEffect(() => {
     settingsRepository.load().then(setSettings, () => {
@@ -69,7 +71,19 @@ export function App({
         </section>
       );
     }
-    if (screen === 'settings') {
+    if (screen.kind === 'flight') {
+      return (
+        <FlightScreen
+          id={screen.id}
+          trackedFlights={trackedFlights}
+          proxy={proxy}
+          accessCode={settings.accessCode}
+          now={now}
+          timeZone={timeZone}
+        />
+      );
+    }
+    if (screen.kind === 'settings') {
       return (
         <section className="card" aria-labelledby="settings-title">
           <h2 id="settings-title" className="card__title">
@@ -89,6 +103,9 @@ export function App({
         trackedFlights={trackedFlights}
         now={now}
         today={localDate(now(), timeZone)}
+        onOpen={(id) => {
+          setScreen({ kind: 'flight', id });
+        }}
       />
     );
   };
@@ -107,10 +124,14 @@ export function App({
             type="button"
             className="button button--quiet"
             onClick={() => {
-              setScreen(screen === 'home' ? 'settings' : 'home');
+              setScreen(
+                screen.kind === 'home'
+                  ? { kind: 'settings' }
+                  : { kind: 'home' },
+              );
             }}
           >
-            {screen === 'home' ? t('nav.settings') : t('nav.back')}
+            {screen.kind === 'home' ? t('nav.settings') : t('nav.back')}
           </button>
         )}
       </header>

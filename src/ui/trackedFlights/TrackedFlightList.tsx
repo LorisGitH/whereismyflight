@@ -9,12 +9,14 @@ import { describeSummary } from './describeSummary';
 interface TrackedFlightListProps {
   records: readonly TrackedFlightRecord[];
   now: Instant;
+  onOpen: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
 export function TrackedFlightList({
   records,
   now,
+  onOpen,
   onRemove,
 }: TrackedFlightListProps) {
   const { t } = useTranslation();
@@ -41,21 +43,30 @@ export function TrackedFlightList({
         const route = 'route' in summary ? summary.route : undefined;
         return (
           <li key={record.id} className="flight">
-            <div className="flight__main">
-              <p className="flight__heading">
+            <button
+              type="button"
+              className="flight__main"
+              aria-label={t('flight.openLabel', { flight, date })}
+              onClick={() => {
+                onOpen(record.id);
+              }}
+            >
+              <span className="flight__heading">
                 <span className="flight__number">{flight}</span>
                 <span className="flight__date">{date}</span>
-              </p>
+              </span>
               {route && (
-                <p className="flight__route">
+                <span className="flight__route">
                   {t('trackedFlights.route', {
                     from: route.from.code,
                     to: route.to.code,
                   })}
-                </p>
+                </span>
               )}
-              <p className="flight__status">{describeSummary(summary, t)}</p>
-            </div>
+              <span className="flight__status">
+                {describeSummary(summary, t)}
+              </span>
+            </button>
             <button
               type="button"
               className="button button--quiet"

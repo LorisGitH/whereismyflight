@@ -18,6 +18,8 @@ export function utc(time: string): number {
 
 export interface LegSpec {
   id: string;
+  /** `AFR<id>` when absent. */
+  flightNumber?: string;
   from: AirportCode;
   to: AirportCode;
   /** Scheduled departure and arrival, UTC, `2026-12-22T14:05`. */
@@ -37,7 +39,7 @@ export function leg(spec: LegSpec): Leg {
     time === undefined ? {} : { actual: utc(time) };
   return {
     id: spec.id,
-    flightNumber: `AFR${spec.id}`,
+    flightNumber: spec.flightNumber ?? `AFR${spec.id}`,
     origin: AIRPORTS[spec.from],
     destination: AIRPORTS[spec.to],
     departure: {
