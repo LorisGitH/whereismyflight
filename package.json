@@ -21,6 +21,7 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test"
   },
   "dependencies": {
+    "dexie": "^4.4.7",
     "i18next": "^27.2.16",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -44,6 +45,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
+    "fake-indexeddb": "^6.2.9",
     "globals": "^17.15.0",
     "jiti": "^2.7.0",
     "jsdom": "^31.3.0",
