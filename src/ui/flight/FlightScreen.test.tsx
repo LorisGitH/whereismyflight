@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import {
@@ -229,5 +229,65 @@ describe('the Tracked Flight screen', () => {
     expect(
       await screen.findByRole('heading', { name: 'Add a flight' }),
     ).toBeInTheDocument();
+  });
+
+  it('refreshes on demand', async () => {
+    const { user, proxy } = await openFlight({
+      flight: { ok: true, value: assignedAnswer() },
+      position: { ok: true, value: AIRBORNE_INBOUND },
+    });
+    await screen.findByText('Updated just now');
+
+    await user.click(screen.getByRole('button', { name: 'Refresh' }));
+
+    await waitFor(() => {
+      expect(proxy.calls).toHaveLength(4);
+    });
+    expect(
+      await screen.findByRole('button', { name: 'Refresh' }),
+    ).toBeEnabled();
+  });
+
+  it('does not look up a flight beyond the Lookahead Window', async () => {
+    const user = userEvent.setup();
+    const proxy = fakeProxy(ACCESS_CODE, true, {
+      flight: { ok: true, value: assignedAnswer() },
+    });
+    renderApp({
+      trackedFlights: inMemoryTrackedFlights([
+        newTrackedFlightRecord({ ...AF1504, date: '2026-12-30' }, NOW),
+      ]),
+      proxy,
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Open AF1504 on Wed 30 Dec' }),
+    );
+
+    expect(
+      await screen.findByText('Lookups start 2 days before departure.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    expect(proxy.calls).toEqual([]);
+  });
+
+  it('stops looking up a flight once it has left', async () => {
+    const departed = recordSnapshot(newTrackedFlightRecord(AF1504, NOW), {
+      fetchedAt: FETCHED_EARLIER,
+      flight: {
+        ...assignedAnswer(),
+        operatingFlight: {
+          ...assignedAnswer().operatingFlight,
+          leg: { ...OWN_LEG, status: 'departed' },
+        },
+      },
+    });
+    const { proxy } = await openFlight(
+      { flight: { ok: true, value: assignedAnswer() } },
+      { record: departed },
+    );
+
+    expect(await screen.findByText('Updated 58 min ago')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
+    expect(proxy.calls).toEqual([]);
   });
 });

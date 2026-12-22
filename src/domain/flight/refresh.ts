@@ -50,3 +50,34 @@ export async function refreshTrackedFlight(options: {
   await repository.save(updated);
   return { record: updated };
 }
+
+export interface TrackedFlightRefresher {
+  /** refreshTrackedFlight, joining any lookup of the same Tracked Flight under way. */
+  refresh(record: TrackedFlightRecord): Promise<RefreshResult>;
+}
+
+/**
+ * One refresher for the whole app, so the list and a flight's screen never look the same
+ * Tracked Flight up twice at once.
+ */
+export function createTrackedFlightRefresher(options: {
+  proxy: ProxyApi;
+  repository: TrackedFlightRepository;
+  accessCode: string;
+  now: () => Instant;
+}): TrackedFlightRefresher {
+  const underWay = new Map<string, Promise<RefreshResult>>();
+  return {
+    refresh(record) {
+      const pending = underWay.get(record.id);
+      if (pending) return pending;
+      const lookup = refreshTrackedFlight({ ...options, record }).finally(
+        () => {
+          underWay.delete(record.id);
+        },
+      );
+      underWay.set(record.id, lookup);
+      return lookup;
+    },
+  };
+}

@@ -58,7 +58,7 @@ export const en = {
     route: '{{from}} → {{to}}',
   },
   summary: {
-    beyondLookahead: 'Looked up from 2 days before departure',
+    beyondLookahead: 'Lookups start 2 days before departure',
     notFetched: 'Not looked up yet',
     cancelled: 'Cancelled',
     unassigned: 'Plane not assigned yet',
@@ -73,6 +73,8 @@ export const en = {
     operatedAs: 'Operated as {{flight}}',
     scheduledDeparture: 'Scheduled departure {{time}}',
     lookingUp: 'Looking up…',
+    refresh: 'Refresh',
+    refreshing: 'Refreshing…',
     updatedJustNow: 'Updated just now',
     updatedMinutesAgo: 'Updated {{minutes}} min ago',
     updatedAt: 'Updated at {{time}}',

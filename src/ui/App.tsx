@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { createTrackedFlightRefresher } from '../domain/flight/refresh';
 import type { TrackedFlightRepository } from '../domain/flight/trackedFlightRepository';
 import type { ProxyApi } from '../domain/proxyApi';
 import type { Settings } from '../domain/settings/settings';
@@ -33,6 +34,21 @@ export function App({
     'loading',
   );
   const [screen, setScreen] = useState<Screen>({ kind: 'home' });
+  const accessCode =
+    typeof settings === 'object' ? settings.accessCode : undefined;
+  // One for the whole app, so no Tracked Flight is looked up twice at once.
+  const refresher = useMemo(
+    () =>
+      accessCode === undefined
+        ? undefined
+        : createTrackedFlightRefresher({
+            proxy,
+            repository: trackedFlights,
+            accessCode,
+            now,
+          }),
+    [proxy, trackedFlights, accessCode, now],
+  );
 
   useEffect(() => {
     settingsRepository.load().then(setSettings, () => {
@@ -56,7 +72,7 @@ export function App({
         </p>
       );
     }
-    if (settings.accessCode === undefined) {
+    if (settings.accessCode === undefined || !refresher) {
       return (
         <section className="card" aria-labelledby="access-title">
           <h2 id="access-title" className="card__title">
@@ -76,8 +92,7 @@ export function App({
         <FlightScreen
           id={screen.id}
           trackedFlights={trackedFlights}
-          proxy={proxy}
-          accessCode={settings.accessCode}
+          refresher={refresher}
           now={now}
           timeZone={timeZone}
         />
@@ -101,6 +116,7 @@ export function App({
     return (
       <HomeScreen
         trackedFlights={trackedFlights}
+        refresher={refresher}
         now={now}
         today={localDate(now(), timeZone)}
         onOpen={(id) => {
