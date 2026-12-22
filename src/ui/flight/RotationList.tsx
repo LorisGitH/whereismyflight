@@ -1,10 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import type { Leg } from '../../domain/flight/leg';
 import type { Rotation } from '../../domain/flight/rotation';
+import type { TimeFormatter } from '../timeFormat';
 import { describeLegTimes } from './describeLegTimes';
 
 /** Each Leg since the Overnight Stop, with the Turnaround between them. */
-export function RotationList({ rotation }: { rotation: Rotation }) {
+export function RotationList({
+  rotation,
+  time,
+}: {
+  rotation: Rotation;
+  time: TimeFormatter;
+}) {
   const { t } = useTranslation();
 
   const legItem = (leg: Leg) => {
@@ -26,7 +33,7 @@ export function RotationList({ rotation }: { rotation: Rotation }) {
           {inbound && <span className="badge">{t('rotation.inbound')}</span>}
           {yours && <span className="badge">{t('rotation.yours')}</span>}
         </p>
-        <p className="leg__times">{describeLegTimes(leg, t)}</p>
+        <p className="leg__times">{describeLegTimes(leg, t, time)}</p>
         <p className="leg__status">{t(`legStatus.${leg.status}`)}</p>
       </li>
     );

@@ -162,7 +162,7 @@ describe('the list of flights', () => {
     const flights = await list();
     expect(flights.getByText('CDG → NCE')).toBeInTheDocument();
     expect(
-      flights.getByText('Plane F-GKXC · predicted 14:40, +10 min'),
+      flights.getByText('Plane F-GKXC · predicted 14:40 CDG, +10 min'),
     ).toBeInTheDocument();
   });
 
@@ -249,7 +249,7 @@ describe('refreshing the list', () => {
     });
 
     expect(
-      await screen.findByText('Plane F-GKXC · predicted 14:40, +10 min'),
+      await screen.findByText('Plane F-GKXC · predicted 14:40 CDG, +10 min'),
     ).toBeInTheDocument();
     expect(proxy.calls).toEqual(['flight 2026-12-22', 'position F-GKXC']);
   });
@@ -264,7 +264,7 @@ describe('refreshing the list', () => {
     });
     renderApp({ trackedFlights: inMemoryTrackedFlights([fresh]), proxy });
 
-    await screen.findByText('Plane F-GKXC · predicted 14:40, +10 min');
+    await screen.findByText('Plane F-GKXC · predicted 14:40 CDG, +10 min');
     expect(proxy.calls).toEqual([]);
   });
 
@@ -280,7 +280,7 @@ describe('refreshing the list', () => {
     await user.click(screen.getByRole('button', { name: 'Add flight' }));
 
     expect(
-      await screen.findByText('Plane F-GKXC · predicted 14:40, +10 min'),
+      await screen.findByText('Plane F-GKXC · predicted 14:40 CDG, +10 min'),
     ).toBeInTheDocument();
   });
 });

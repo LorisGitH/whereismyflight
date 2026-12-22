@@ -56,6 +56,15 @@ export function App({
     });
   }, [settingsRepository]);
 
+  /** Applies a change at once, and keeps it for the next visit. */
+  const changeSettings = (change: Partial<Settings>) => {
+    if (typeof settings !== 'object') return;
+    const next = { ...settings, ...change };
+    setSettings(next);
+    // A failed save only loses the choice for the next visit.
+    settingsRepository.save(next).catch(() => undefined);
+  };
+
   const saveAccessCode = async (accessCode: string) => {
     if (typeof settings !== 'object') return;
     const next = { ...settings, accessCode };
@@ -95,6 +104,14 @@ export function App({
           refresher={refresher}
           now={now}
           timeZone={timeZone}
+          timeView={settings.timeView}
+          clock={settings.clock}
+          onTimeView={(timeView) => {
+            changeSettings({ timeView });
+          }}
+          onClock={(clock) => {
+            changeSettings({ clock });
+          }}
         />
       );
     }
@@ -119,6 +136,8 @@ export function App({
         refresher={refresher}
         now={now}
         today={localDate(now(), timeZone)}
+        clock={settings.clock}
+        timeZone={timeZone}
         onOpen={(id) => {
           setScreen({ kind: 'flight', id });
         }}

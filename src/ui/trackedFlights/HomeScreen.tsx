@@ -9,7 +9,9 @@ import {
   type TrackedFlightRecord,
 } from '../../domain/flight/trackedFlightRecord';
 import type { TrackedFlightRepository } from '../../domain/flight/trackedFlightRepository';
+import type { Clock } from '../../domain/settings/settings';
 import type { Instant } from '../../domain/time';
+import { createTimeFormatter } from '../timeFormat';
 import { AddFlightForm } from './AddFlightForm';
 import { TrackedFlightList } from './TrackedFlightList';
 
@@ -18,6 +20,9 @@ interface HomeScreenProps {
   refresher: TrackedFlightRefresher;
   now: () => Instant;
   today: CalendarDate;
+  clock: Clock;
+  /** The phone's time zone, for Device Time. */
+  timeZone: string;
   onOpen: (id: string) => void;
 }
 
@@ -30,6 +35,8 @@ export function HomeScreen({
   refresher,
   now,
   today,
+  clock,
+  timeZone,
   onOpen,
 }: HomeScreenProps) {
   const { t } = useTranslation();
@@ -113,6 +120,7 @@ export function HomeScreen({
         <TrackedFlightList
           records={records}
           now={now()}
+          time={createTimeFormatter(clock, timeZone, now())}
           onOpen={onOpen}
           onRemove={(id) => void remove(id)}
         />

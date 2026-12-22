@@ -1,15 +1,16 @@
 import type { TFunction } from 'i18next';
 import type { Whereabouts } from '../../domain/aircraft/whereabouts';
 import { bestTime } from '../../domain/flight/leg';
-import { formatLocalTime } from '../time';
+import type { TimeFormatter } from '../timeFormat';
 
 /**
  * The status line for where the Aircraft is, e.g. "In the air from Lisbon, lands 14:05".
- * Each time is the local time of the airport it refers to.
+ * Times follow the chosen Clock.
  */
 export function describeWhereabouts(
   whereabouts: Whereabouts,
   t: TFunction,
+  time: TimeFormatter,
 ): string {
   switch (whereabouts.kind) {
     case 'airborne': {
@@ -17,7 +18,7 @@ export function describeWhereabouts(
       if (!leg) return t('whereabouts.airborne');
       return t('whereabouts.airborneFrom', {
         city: leg.origin.city,
-        time: formatLocalTime(bestTime(leg.arrival), leg.destination.timeZone),
+        time: time.at(bestTime(leg.arrival), leg.destination),
       });
     }
     case 'onGround': {
@@ -28,7 +29,7 @@ export function describeWhereabouts(
       }
       return t('whereabouts.onGroundSince', {
         city: airport.city,
-        time: formatLocalTime(since, airport.timeZone),
+        time: time.at(since, airport),
       });
     }
     case 'notSeen': {
@@ -36,16 +37,13 @@ export function describeWhereabouts(
       if (flyingLeg) {
         return t('whereabouts.notSeenFlying', {
           city: flyingLeg.destination.city,
-          time: formatLocalTime(
-            bestTime(flyingLeg.arrival),
-            flyingLeg.destination.timeZone,
-          ),
+          time: time.at(bestTime(flyingLeg.arrival), flyingLeg.destination),
         });
       }
       if (lastLanded) {
         return t('whereabouts.notSeenLanded', {
           city: lastLanded.airport.city,
-          time: formatLocalTime(lastLanded.at, lastLanded.airport.timeZone),
+          time: time.at(lastLanded.at, lastLanded.airport),
         });
       }
       return t('whereabouts.notSeen');

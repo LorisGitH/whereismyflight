@@ -4,11 +4,13 @@ import type { TrackedFlightRecord } from '../../domain/flight/trackedFlightRecor
 import { summarizeTrackedFlight } from '../../domain/flight/trackedFlightSummary';
 import type { Instant } from '../../domain/time';
 import { formatCalendarDate } from '../time';
+import type { TimeFormatter } from '../timeFormat';
 import { describeSummary } from './describeSummary';
 
 interface TrackedFlightListProps {
   records: readonly TrackedFlightRecord[];
   now: Instant;
+  time: TimeFormatter;
   onOpen: (id: string) => void;
   onRemove: (id: string) => void;
 }
@@ -16,6 +18,7 @@ interface TrackedFlightListProps {
 export function TrackedFlightList({
   records,
   now,
+  time,
   onOpen,
   onRemove,
 }: TrackedFlightListProps) {
@@ -64,7 +67,7 @@ export function TrackedFlightList({
                 </span>
               )}
               <span className="flight__status">
-                {describeSummary(summary, t)}
+                {describeSummary(summary, t, time)}
               </span>
             </button>
             <button

@@ -20,6 +20,8 @@ export function renderApp(
     trackedFlights?: TrackedFlightRepository;
     settings?: SettingsRepository;
     proxy?: ProxyApi;
+    /** The phone's time zone; Paris by default. */
+    timeZone?: string;
   } = {},
 ) {
   const trackedFlights = options.trackedFlights ?? inMemoryTrackedFlights();
@@ -32,7 +34,7 @@ export function renderApp(
         settings={settings}
         proxy={options.proxy ?? fakeProxy(ACCESS_CODE)}
         now={() => NOW}
-        timeZone="Europe/Paris"
+        timeZone={options.timeZone ?? 'Europe/Paris'}
       />
     </I18nextProvider>,
   );

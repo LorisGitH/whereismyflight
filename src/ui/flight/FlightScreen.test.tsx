@@ -17,6 +17,7 @@ import {
 } from '../../test/flightFixtures';
 import {
   fakeProxy,
+  inMemorySettings,
   inMemoryTrackedFlights,
   type FakeProxyAnswers,
 } from '../../test/inMemoryRepositories';
@@ -60,28 +61,34 @@ describe('the Tracked Flight screen', () => {
 
     expect(await screen.findByText('Updated just now')).toBeInTheDocument();
     expect(screen.getByText('Paris CDG → Nice NCE')).toBeInTheDocument();
-    expect(screen.getByText('Scheduled departure 14:30')).toBeInTheDocument();
+    expect(
+      screen.getByText('Scheduled departure 14:30 CDG'),
+    ).toBeInTheDocument();
 
     const plane = section('Your plane');
     expect(plane.getByText('Plane F-GKXC · A320neo')).toBeInTheDocument();
     expect(
-      plane.getByText('In the air from Lisbon, lands 14:05'),
+      plane.getByText('In the air from Lisbon, lands 14:05 CDG'),
     ).toBeInTheDocument();
     expect(
       plane.getByText('Position data: adsb.lol contributors (ODbL)'),
     ).toBeInTheDocument();
 
-    const prediction = section('Predicted departure');
+    const prediction = section('Departure');
     expect(prediction.getByText('Estimate')).toBeInTheDocument();
-    expect(prediction.getByText('14:40')).toBeInTheDocument();
+    expect(prediction.getByText('14:40 CDG')).toBeInTheDocument();
+    expect(prediction.getByText('Predicted departure')).toBeInTheDocument();
     expect(prediction.getByText('+10 min')).toBeInTheDocument();
     expect(
-      prediction.getByText('Inbound AF7521 expected at 14:05'),
+      prediction.getByText('Inbound AF7521 expected at 14:05 CDG'),
     ).toBeInTheDocument();
     expect(
       prediction.getByText('+ 35 min turnaround (A320neo)'),
     ).toBeInTheDocument();
-    expect(prediction.getByText('= 14:40')).toBeInTheDocument();
+    expect(prediction.getByText('= 14:40 CDG')).toBeInTheDocument();
+    expect(
+      prediction.getByText('Airline: 14:30 CDG (scheduled)'),
+    ).toBeInTheDocument();
 
     expect(proxy.calls).toEqual(['flight 2026-12-22', 'position F-GKXC']);
     expect(
@@ -124,7 +131,7 @@ describe('the Tracked Flight screen', () => {
     ).toBeInTheDocument();
     expect(plane.getByText('Planned aircraft: A318')).toBeInTheDocument();
     expect(
-      section('Predicted departure').getByText(
+      section('Departure').getByText(
         'No prediction until a plane is assigned.',
       ),
     ).toBeInTheDocument();
@@ -185,9 +192,7 @@ describe('the Tracked Flight screen', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Updated 58 min ago')).toBeInTheDocument();
-    expect(
-      section('Predicted departure').getByText('14:40'),
-    ).toBeInTheDocument();
+    expect(section('Departure').getByText('14:40 CDG')).toBeInTheDocument();
   });
 
   it('says when the Access Code is refused', async () => {
@@ -289,5 +294,83 @@ describe('the Tracked Flight screen', () => {
     expect(await screen.findByText('Updated 58 min ago')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Refresh' })).toBeNull();
     expect(proxy.calls).toEqual([]);
+  });
+
+  it('switches the headline to the airline’s time, and keeps the choice', async () => {
+    const settings = inMemorySettings({ accessCode: ACCESS_CODE });
+    const user = userEvent.setup();
+    renderApp({
+      settings,
+      trackedFlights: inMemoryTrackedFlights([withSnapshot()]),
+      proxy: fakeProxy(ACCESS_CODE, true, {
+        flight: { ok: true, value: assignedAnswer() },
+        position: { ok: true, value: AIRBORNE_INBOUND },
+      }),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Open AF1504 on Tue 22 Dec' }),
+    );
+
+    await user.click(await screen.findByRole('radio', { name: 'Airline' }));
+
+    const departure = section('Departure');
+    expect(departure.getByText('Airline time')).toBeInTheDocument();
+    expect(departure.getByText('14:30 CDG')).toBeInTheDocument();
+    expect(
+      departure.getByText('Predicted: 14:40 CDG (+10 min)'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(settings.current().timeView).toBe('airline');
+    });
+  });
+
+  it('shows every time in the phone’s time zone, naming it once', async () => {
+    const settings = inMemorySettings({ accessCode: ACCESS_CODE });
+    const user = userEvent.setup();
+    renderApp({
+      settings,
+      timeZone: 'America/New_York',
+      trackedFlights: inMemoryTrackedFlights([withSnapshot()]),
+      proxy: fakeProxy(ACCESS_CODE, true, {
+        flight: { ok: true, value: assignedAnswer() },
+        position: { ok: true, value: AIRBORNE_INBOUND },
+      }),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Open AF1504 on Tue 22 Dec' }),
+    );
+
+    await user.click(await screen.findByRole('radio', { name: 'Phone time' }));
+
+    expect(
+      screen.getByText("Times in your phone's time zone (GMT-5)"),
+    ).toBeInTheDocument();
+    expect(section('Departure').getByText('08:40')).toBeInTheDocument();
+    expect(
+      section('Your plane').getByText('In the air from Lisbon, lands 08:05'),
+    ).toBeInTheDocument();
+    await waitFor(() => {
+      expect(settings.current().clock).toBe('device');
+    });
+  });
+
+  it('opens with the choices saved last time', async () => {
+    const user = userEvent.setup();
+    renderApp({
+      settings: inMemorySettings({
+        accessCode: ACCESS_CODE,
+        timeView: 'airline',
+        clock: 'device',
+      }),
+      trackedFlights: inMemoryTrackedFlights([withSnapshot()]),
+      proxy: fakeProxy(ACCESS_CODE, false),
+    });
+    await user.click(
+      await screen.findByRole('button', { name: 'Open AF1504 on Tue 22 Dec' }),
+    );
+
+    expect(await screen.findByRole('radio', { name: 'Airline' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Phone time' })).toBeChecked();
+    expect(section('Departure').getByText('Airline time')).toBeInTheDocument();
   });
 });
