@@ -1,0 +1,91 @@
+:root {
+  --color-bg: #f5f7fa;
+  --color-surface: #ffffff;
+  --color-text: #17202b;
+  --color-muted: #566170;
+  --color-accent: #1d4e89;
+  --color-border: #dce1e8;
+  --color-error: #b3261e;
+  --color-on-accent: #ffffff;
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --radius: 0.5rem;
+
+  color-scheme: light dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #11161c;
+    --color-surface: #1a2129;
+    --color-text: #e8edf2;
+    --color-muted: #9aa5b1;
+    --color-accent: #7fb0ec;
+    --color-border: #2c3642;
+    --color-error: #f2b8b5;
+    --color-on-accent: #0b1622;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.shell {
+  max-width: 40rem;
+  margin: 0 auto;
+  /* Installed on an iPhone home screen, the page runs under the notch and home indicator. */
+  padding: max(var(--space-2), env(safe-area-inset-top))
+    max(var(--space-2), env(safe-area-inset-right))
+    max(var(--space-2), env(safe-area-inset-bottom))
+    max(var(--space-2), env(safe-area-inset-left));
+}
+
+.shell__header {
+  margin-bottom: var(--space-3);
+}
+
+.shell__title {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--color-accent);
+}
+
+.shell__tagline {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.empty {
+  padding: var(--space-3) var(--space-2);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  text-align: center;
+}
+
+.empty__title {
+  margin: 0 0 var(--space-1);
+  font-size: 1.125rem;
+}
+
+.empty__body {
+  margin: 0;
+  color: var(--color-muted);
+}
