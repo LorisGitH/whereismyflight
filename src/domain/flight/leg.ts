@@ -34,11 +34,19 @@ export interface Leg {
   status: LegStatus;
 }
 
+/** Which of the Airline Times a value came from. */
+export type AirlineTimeKind = keyof AirlineTimes;
+
+/** The most reliable time known and where it came from: actual, else estimated, else scheduled. */
+export function mostReliableTime(
+  times: AirlineTimes,
+): [AirlineTimeKind, Instant] {
+  if (times.actual !== undefined) return ['actual', times.actual];
+  if (times.estimated !== undefined) return ['estimated', times.estimated];
+  return ['scheduled', times.scheduled];
+}
+
 /** The most reliable time known: actual, else estimated, else scheduled. */
-export function bestTime({
-  actual,
-  estimated,
-  scheduled,
-}: AirlineTimes): Instant {
-  return actual ?? estimated ?? scheduled;
+export function bestTime(times: AirlineTimes): Instant {
+  return mostReliableTime(times)[1];
 }
