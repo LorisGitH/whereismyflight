@@ -15,10 +15,16 @@ interface HomeScreenProps {
   trackedFlights: TrackedFlightRepository;
   now: () => Instant;
   today: CalendarDate;
+  onOpen: (id: string) => void;
 }
 
 /** The Tracked Flights, and the form to add one. */
-export function HomeScreen({ trackedFlights, now, today }: HomeScreenProps) {
+export function HomeScreen({
+  trackedFlights,
+  now,
+  today,
+  onOpen,
+}: HomeScreenProps) {
   const { t } = useTranslation();
   const [records, setRecords] = useState<TrackedFlightRecord[]>();
   const [problem, setProblem] = useState<'loadFailed' | 'saveFailed'>();
@@ -75,6 +81,7 @@ export function HomeScreen({ trackedFlights, now, today }: HomeScreenProps) {
         <TrackedFlightList
           records={records}
           now={now()}
+          onOpen={onOpen}
           onRemove={(id) => void remove(id)}
         />
       ) : (

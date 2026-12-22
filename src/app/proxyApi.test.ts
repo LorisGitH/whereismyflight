@@ -54,3 +54,91 @@ describe('createProxyApi', () => {
     ).resolves.toBe('unreachable');
   });
 });
+
+function apiAnsweringJson(status: number, body?: unknown) {
+  const requests: { url: string; headers: Headers }[] = [];
+  const api = createProxyApi({
+    fetch: (input, init) => {
+      requests.push({
+        url:
+          typeof input === 'string'
+            ? input
+            : input instanceof URL
+              ? input.href
+              : input.url,
+        headers: new Headers(init?.headers),
+      });
+      return Promise.resolve(
+        new Response(body === undefined ? null : JSON.stringify(body), {
+          status,
+        }),
+      );
+    },
+  });
+  return { api, requests };
+}
+
+const AF1504 = {
+  flightNumber: { designator: 'AF', form: 'iata', number: 1504 },
+  date: '2026-12-22',
+} as const;
+
+describe('fetchFlight', () => {
+  it('asks the Proxy for a Tracked Flight with the Access Code', async () => {
+    const answer = { operatingFlight: { codeshare: false }, legs: [] };
+    const { api, requests } = apiAnsweringJson(200, answer);
+
+    await expect(api.fetchFlight('my-code', AF1504)).resolves.toEqual({
+      ok: true,
+      value: answer,
+    });
+    expect(requests[0]?.url).toBe('/api/flights/AF1504/2026-12-22');
+    expect(requests[0]?.headers.get('x-access-code')).toBe('my-code');
+  });
+
+  it.each([
+    [401, { error: 'accessDenied' }, { error: 'accessDenied' }],
+    [
+      429,
+      { error: 'budgetReached', until: '2027-01-01' },
+      { error: 'budgetReached', until: '2027-01-01' },
+    ],
+    [404, { error: 'flightNotFound' }, { error: 'flightNotFound' }],
+    [422, { error: 'beyondLookahead' }, { error: 'beyondLookahead' }],
+    [503, { error: 'providerBusy' }, { error: 'providerBusy' }],
+    [502, { error: 'providerUnavailable' }, { error: 'providerUnavailable' }],
+    [400, { error: 'invalidFlight' }, { error: 'invalid' }],
+    [500, { error: 'internal' }, { error: 'providerUnavailable' }],
+    [429, { error: 'budgetReached' }, { error: 'providerUnavailable' }],
+  ])('turns a %i %j into %j', async (status, body, problem) => {
+    await expect(
+      apiAnsweringJson(status, body).api.fetchFlight('code', AF1504),
+    ).resolves.toEqual({
+      ok: false,
+      ...problem,
+    });
+  });
+
+  it('reports no answer as unreachable', async () => {
+    const api = createProxyApi({
+      fetch: () => Promise.reject(new TypeError('offline')),
+    });
+
+    await expect(api.fetchFlight('code', AF1504)).resolves.toEqual({
+      ok: false,
+      error: 'unreachable',
+    });
+  });
+});
+
+describe('fetchPosition', () => {
+  it('asks the Proxy for an Aircraft’s Position', async () => {
+    const { api, requests } = apiAnsweringJson(200, { kind: 'notSeen' });
+
+    await expect(api.fetchPosition('my-code', 'F-GKXC')).resolves.toEqual({
+      ok: true,
+      value: { kind: 'notSeen' },
+    });
+    expect(requests[0]?.url).toBe('/api/positions/F-GKXC');
+  });
+});

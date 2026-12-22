@@ -4,7 +4,9 @@ import {
   isOver,
   type TrackedFlightRecord,
 } from '../domain/flight/trackedFlightRecord';
-import type { ProxyApi } from '../domain/proxyApi';
+import type { Position } from '../domain/aircraft/position';
+import type { FlightAnswer } from '../domain/flight/flightAnswer';
+import type { ProxyApi, ProxyResult } from '../domain/proxyApi';
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings';
 import type { SettingsRepository } from '../domain/settings/settingsRepository';
 
@@ -55,12 +57,44 @@ export function inMemorySettings(
   };
 }
 
-/** A Proxy that accepts only `validCode`, or never answers when `reachable` is false. */
-export function fakeProxy(validCode: string, reachable = true): ProxyApi {
+export interface FakeProxyAnswers {
+  flight?: ProxyResult<FlightAnswer>;
+  position?: ProxyResult<Position>;
+}
+
+/**
+ * A Proxy that accepts only `validCode` and answers flights and positions from
+ * `answers`; when `reachable` is false, nothing gets an answer. `calls` records the
+ * lookups made.
+ */
+export function fakeProxy(
+  validCode: string,
+  reachable = true,
+  answers: FakeProxyAnswers = {},
+): ProxyApi & { calls: string[] } {
+  const calls: string[] = [];
+  const answer = <T>(
+    code: string,
+    result: ProxyResult<T> | undefined,
+  ): Promise<ProxyResult<T>> => {
+    if (!reachable) return Promise.resolve({ ok: false, error: 'unreachable' });
+    if (code !== validCode)
+      return Promise.resolve({ ok: false, error: 'accessDenied' });
+    return Promise.resolve(result ?? { ok: false, error: 'flightNotFound' });
+  };
   return {
+    calls,
     checkAccessCode: (code) =>
       Promise.resolve(
         !reachable ? 'unreachable' : code === validCode ? 'valid' : 'wrong',
       ),
+    fetchFlight(code, flight) {
+      calls.push(`flight ${flight.date}`);
+      return answer(code, answers.flight);
+    },
+    fetchPosition(code, registration) {
+      calls.push(`position ${registration}`);
+      return answer(code, answers.position);
+    },
   };
 }
