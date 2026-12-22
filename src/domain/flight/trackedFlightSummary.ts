@@ -1,31 +1,25 @@
 import type { Registration } from '../aircraft/aircraft.ts';
 import type { Instant } from '../time.ts';
-import { mostReliableTime, type Airport } from './leg.ts';
+import { flightTimes, type FlightTimes } from './flightTimes.ts';
+import type { Leg } from './leg.ts';
 import { isWithinLookahead } from './lookahead.ts';
 import { predictDeparture } from './prediction.ts';
 import { buildRotation } from './rotation.ts';
 import type { TrackedFlightRecord } from './trackedFlightRecord.ts';
 
-export interface Route {
-  from: Airport;
-  to: Airport;
-}
-
-/** The one line the list shows for a Tracked Flight, from its Snapshot. */
+/** What the list shows for a Tracked Flight, from its Snapshot. */
 export type TrackedFlightSummary =
   | { kind: 'beyondLookahead' }
   | { kind: 'notFetched' }
-  | { kind: 'cancelled'; route: Route }
-  | { kind: 'unassigned'; route: Route }
+  | { kind: 'cancelled'; leg: Leg }
+  /** `times`: the Airline Times. */
+  | { kind: 'unassigned'; leg: Leg; times: FlightTimes }
+  /** `times`: the Predicted Departure and Arrival when there is a prediction, else the Airline Times. */
   | {
       kind: 'assigned';
-      route: Route;
+      leg: Leg;
       registration: Registration;
-      /** The Predicted Departure, else the airline's most reliable departure time. */
-      departure: Instant;
-      predicted: boolean;
-      /** Minutes after the scheduled departure, when predicted. */
-      delayMinutes?: number;
+      times: FlightTimes;
     };
 
 export function summarizeTrackedFlight(
@@ -40,30 +34,23 @@ export function summarizeTrackedFlight(
   }
 
   const { leg, assignment } = snapshot.flight.operatingFlight;
-  const route = { from: leg.origin, to: leg.destination };
-  if (leg.status === 'cancelled') return { kind: 'cancelled', route };
-  if (!assignment) return { kind: 'unassigned', route };
+  if (leg.status === 'cancelled') return { kind: 'cancelled', leg };
+  if (!assignment) {
+    return {
+      kind: 'unassigned',
+      leg,
+      times: flightTimes(leg, undefined, 'airline'),
+    };
+  }
 
-  const base = {
-    kind: 'assigned' as const,
-    route,
-    registration: assignment.registration,
-  };
   const rotation = buildRotation(snapshot.flight.legs, leg.id);
   const prediction = rotation.ok
     ? predictDeparture(rotation.rotation, assignment.aircraftType)
     : undefined;
-  if (prediction?.kind === 'predicted') {
-    return {
-      ...base,
-      departure: prediction.departure,
-      predicted: true,
-      delayMinutes: prediction.delayMinutes,
-    };
-  }
   return {
-    ...base,
-    departure: mostReliableTime(leg.departure)[1],
-    predicted: false,
+    kind: 'assigned',
+    leg,
+    registration: assignment.registration,
+    times: flightTimes(leg, prediction, 'predicted'),
   };
 }

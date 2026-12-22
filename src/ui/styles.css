@@ -1,38 +1,30 @@
+/* Dark only (ADR 0011): cards on a deep slate ground, one lime accent for your flight. */
 :root {
-  --color-bg: #f5f7fa;
-  --color-surface: #ffffff;
-  --color-text: #17202b;
-  --color-muted: #566170;
-  --color-accent: #1d4e89;
-  --color-border: #dce1e8;
-  --color-error: #b3261e;
-  --color-on-accent: #ffffff;
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 1.5rem;
-  --radius: 0.5rem;
+  --color-bg: #12161c;
+  --color-surface: #20262e;
+  --color-raised: #2a313a;
+  --color-field: #161b22;
+  --color-border: #2e3640;
+  --color-line: #3a434e;
+  --color-pill: #353e49;
+  --color-text: #f4f6f8;
+  --color-soft: #c9d0d8;
+  --color-muted: #a3adb8;
+  --color-faint: #6b7684;
+  --color-accent: #e3f38a;
+  --color-on-accent: #15181c;
+  --color-late: #ffb37a;
+  --color-error: #ffb4ab;
+  --radius-card: 1.75rem;
+  --radius-field: 0.875rem;
+  --touch: 3.25rem;
 
-  color-scheme: light dark;
+  color-scheme: dark;
   font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  line-height: 1.5;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #11161c;
-    --color-surface: #1a2129;
-    --color-text: #e8edf2;
-    --color-muted: #9aa5b1;
-    --color-accent: #7fb0ec;
-    --color-border: #2c3642;
-    --color-error: #f2b8b5;
-    --color-on-accent: #0b1622;
-  }
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI',
+    Roboto, sans-serif;
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
 }
 
 *,
@@ -47,138 +39,261 @@ body {
   color: var(--color-text);
 }
 
+p,
+h1,
+h2,
+h3,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+}
+
 .shell {
   max-width: 40rem;
   margin: 0 auto;
   /* Installed on an iPhone home screen, the page runs under the notch and home indicator. */
-  padding: max(var(--space-2), env(safe-area-inset-top))
-    max(var(--space-2), env(safe-area-inset-right))
-    max(var(--space-2), env(safe-area-inset-bottom))
-    max(var(--space-2), env(safe-area-inset-left));
-}
-
-.shell__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.shell__title {
-  margin: 0;
-  font-size: 1.5rem;
-  color: var(--color-accent);
-}
-
-.shell__tagline {
-  margin: 0;
-  color: var(--color-muted);
-}
-
-.empty {
-  padding: var(--space-3) var(--space-2);
-  border: 1px dashed var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  text-align: center;
-}
-
-.empty__title {
-  margin: 0 0 var(--space-1);
-  font-size: 1.125rem;
-}
-
-.empty__body {
-  margin: 0;
-  color: var(--color-muted);
+  padding: max(1.5rem, env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
+    max(2.5rem, env(safe-area-inset-bottom))
+    max(1.25rem, env(safe-area-inset-left));
 }
 
 .shell__main {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: 1.25rem;
 }
 
-/* Cards and forms */
+.screen-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.screen-header__title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* "Updated 2 min ago" wraps as a whole, not word by word. */
+.screen-header__title p > span {
+  white-space: nowrap;
+}
+
+.screen-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.screen-title--large {
+  font-size: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.section-title {
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.note,
+.credit {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
+.late {
+  color: var(--color-late);
+}
+
+.on-time {
+  color: var(--color-accent);
+}
+
+.alert {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-late);
+  border-radius: 1rem;
+  color: var(--color-late);
+  font-weight: 600;
+}
+
+/* Cards */
 
 .card {
-  padding: var(--space-2);
+  padding: 1.25rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-card);
   background: var(--color-surface);
 }
 
 .card__title {
-  margin: 0 0 var(--space-2);
-  font-size: 1.125rem;
+  margin-bottom: 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
 }
 
 .card__intro {
-  margin: 0 0 var(--space-2);
+  margin-bottom: 1rem;
   color: var(--color-muted);
 }
+
+.card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.card__header .card__title {
+  margin: 0;
+}
+
+.empty {
+  text-align: center;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.875rem;
+  padding: 0.25rem 0.875rem;
+  border-radius: 999px;
+  background: var(--color-pill);
+  color: #e6eaee;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pill--small {
+  min-height: 1.625rem;
+  padding: 0.125rem 0.75rem;
+}
+
+.pill--accent {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+/* A wide rounded label at the foot of a card: the flight and its plane. */
+.tag {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0.25rem 1rem;
+  border: 1px solid #4a5562;
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tag--pending {
+  border-style: dashed;
+  color: var(--color-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.tag--accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+/* Forms */
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 1rem;
 }
 
-/* Side by side when there's room, stacked on a narrow phone. */
 .form__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.form__row > .field {
-  flex: 1 1 10rem;
-  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .form__footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.75rem;
+}
+
+.form__footer .button {
+  flex: 1 1 auto;
 }
 
 .form__saved {
-  margin: 0;
   color: var(--color-muted);
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
+  min-width: 0;
 }
 
 .field__label {
   display: flex;
   flex-direction: column;
+  color: var(--color-soft);
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .field__hint {
-  font-weight: 400;
-  font-size: 0.875rem;
   color: var(--color-muted);
+  font-weight: 400;
 }
 
 .field__input {
+  display: block;
   width: 100%;
   min-width: 0;
-  min-height: 2.75rem;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
+  height: 3rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-field);
+  background: var(--color-field);
   color: var(--color-text);
-  /* 16px or more stops iOS Safari from zooming into the field. */
   font: inherit;
-  font-size: max(1rem, 16px);
+  /* 16px or more stops iOS Safari from zooming into the field. */
+  font-size: max(1.0625rem, 16px);
+  /* iOS Safari gives date inputs a native width that ignores `width`; this lets it fit. */
+  appearance: none;
+}
+
+.field__input::-webkit-date-and-time-value {
+  margin: 0;
+  text-align: left;
+}
+
+.field__input::placeholder {
+  color: var(--color-faint);
 }
 
 .field__input[aria-invalid='true'] {
@@ -186,35 +301,193 @@ body {
 }
 
 .field__error {
-  margin: 0;
   color: var(--color-error);
 }
 
 /* Buttons: at least 44px tall, Apple's minimum touch target. */
 
 .button {
-  min-height: 2.75rem;
-  padding: 0.5rem 1rem;
+  min-height: var(--touch);
+  padding: 0.5rem 1.25rem;
   border: none;
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-on-accent);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.button:disabled {
+.button:disabled,
+.icon-button:disabled {
   opacity: 0.6;
   cursor: default;
 }
 
-.button--quiet {
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
+.icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-raised);
   color: var(--color-text);
-  font-weight: 400;
-  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.icon-button--busy svg {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-button--busy svg {
+    animation: none;
+  }
+}
+
+.button:focus-visible,
+.icon-button:focus-visible,
+.flight__open:focus-visible,
+.field__input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* A flight as a card: airports, the plane on its track, times. */
+
+.flight-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.route {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.route__end {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.route__end--to {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.route__city {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+}
+
+.route__code {
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.track {
+  --plane: 28px;
+
+  position: relative;
+  display: block;
+  height: var(--plane);
+}
+
+.track__rail,
+.track__done {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.track__rail {
+  right: 0;
+  background: var(--color-line);
+}
+
+.track__done {
+  width: calc(var(--progress) * (100% - var(--plane)) + var(--plane) / 2);
+  background: var(--color-text);
+}
+
+.track__plane {
+  position: absolute;
+  top: 0;
+  left: calc(var(--progress) * (100% - var(--plane)));
+  width: var(--plane);
+  height: var(--plane);
+  color: var(--color-text);
+}
+
+.track__plane svg {
+  display: block;
+}
+
+.track--pending .track__rail {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-line) 0 8px,
+    transparent 8px 14px
+  );
+}
+
+.track--pending .track__done {
+  display: none;
+}
+
+.track--pending .track__plane {
+  color: var(--color-faint);
+}
+
+.times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.5rem;
+}
+
+.times__end {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.times__end--to {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.times__time {
+  font-size: 1.375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.times__middle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
 }
 
 /* The list of Tracked Flights */
@@ -222,58 +495,25 @@ body {
 .flights {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-  margin: 0;
+  gap: 1rem;
   padding: 0;
   list-style: none;
 }
 
 .flight {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-}
-
-.flight__main {
-  flex: 1;
-  min-width: 0;
-}
-
-.flight__heading,
-.flight__route,
-.flight__status {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.flight__heading {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-1);
-  align-items: baseline;
-}
-
-.flight__number {
-  font-weight: 700;
-  font-size: 1.125rem;
-}
-
-.flight__date,
-.flight__route {
-  color: var(--color-muted);
-}
-
-/* The list item opens its Tracked Flight: a full-width button that looks like the card. */
-.flight__main {
-  display: flex;
   flex-direction: column;
-  gap: 0.125rem;
+  gap: 1.125rem;
+  padding: 1.375rem;
+}
+
+/* The top of the card opens its Tracked Flight. */
+.flight__open {
+  display: block;
+  width: 100%;
   padding: 0;
   border: none;
+  border-radius: 0.75rem;
   background: none;
   color: inherit;
   font: inherit;
@@ -281,8 +521,9 @@ body {
   cursor: pointer;
 }
 
-.flight__main > span {
-  display: block;
+.flight__footer {
+  display: flex;
+  gap: 0.625rem;
 }
 
 /* The Tracked Flight screen */
@@ -290,211 +531,248 @@ body {
 .flight-screen {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 1.25rem;
 }
 
-.flight-screen__header p {
-  margin: 0;
+.flight-screen .screen-header {
+  margin-bottom: 0;
 }
 
-.flight-screen__title {
-  margin: 0;
-  font-size: 1.5rem;
-}
-
-.muted,
-.credit {
-  color: var(--color-muted);
-}
-
-.credit {
-  font-size: 0.8125rem;
-}
-
-.card p {
-  margin: 0 0 var(--space-1);
-}
-
-.card__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-
-.badge {
-  display: inline-block;
-  padding: 0 0.5rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  color: var(--color-muted);
-}
-
-.alert {
-  padding: var(--space-1) var(--space-2);
-  border-left: 4px solid var(--color-error);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  font-weight: 600;
-}
-
-.plane__identity {
-  font-size: 1.125rem;
-  font-weight: 600;
-}
-
-.prediction__value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1);
-}
-
-.prediction__time {
-  font-size: 2rem;
-  font-weight: 700;
-}
-
-.late {
-  color: var(--color-error);
-  font-weight: 600;
-}
-
-.on-time {
-  color: var(--color-accent);
-  font-weight: 600;
-}
-
-.prediction__steps {
-  margin: 0;
-  padding-left: 0;
-  list-style: none;
-  color: var(--color-muted);
-}
-
-.rotation {
+.flight-hero {
   display: flex;
   flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.leg {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  overflow-wrap: anywhere;
-}
-
-.leg p {
-  margin: 0;
-}
-
-.leg__heading {
-  font-weight: 600;
-}
-
-.leg__times,
-.leg__status {
-  font-size: 0.875rem;
-  color: var(--color-muted);
-}
-
-.leg--inbound {
+  gap: 1.125rem;
+  padding: 1.375rem;
   border-color: var(--color-accent);
-  border-width: 2px;
 }
 
-.leg--yours {
-  background: var(--color-bg);
-}
-
-.leg .badge {
-  margin-left: 0.25rem;
-}
-
-.turnaround {
-  padding: 0.375rem var(--space-2);
-  border-left: 2px dashed var(--color-border);
-  margin-left: var(--space-2);
-  font-size: 0.875rem;
-  color: var(--color-muted);
-}
-
-.flight-screen__freshness {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-1);
-}
-
-/* Time View and Clock: two small segmented controls. */
+/* Time View and Clock: two segmented controls side by side. */
 .switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 }
 
 .switch {
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: none;
-  min-width: 0;
 }
 
 .switch__legend {
-  padding: 0;
   margin-bottom: 0.25rem;
-  font-size: 0.8125rem;
+  padding: 0;
   color: var(--color-muted);
+  font-size: 0.8125rem;
 }
 
 .switch__choices {
   display: flex;
+  min-height: 3rem;
+  padding: 3px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface);
 }
 
 .switch__choice {
   position: relative;
+  display: flex;
   flex: 1;
+  min-width: 0;
 }
 
 /* The radio stays focusable and readable by assistive tech, but out of sight. */
 .switch__choice input {
   position: absolute;
-  opacity: 0;
   inset: 0;
   margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
 
 .switch__choice span {
-  display: block;
-  min-height: 2.75rem;
-  padding: 0.6rem 0.75rem;
-  text-align: center;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-soft);
+  font-size: 0.875rem;
   white-space: nowrap;
-  background: var(--color-surface);
-}
-
-.switch__choice + .switch__choice span {
-  border-left: 1px solid var(--color-border);
 }
 
 .switch__choice input:checked + span {
-  background: var(--color-accent);
+  background: var(--color-text);
   color: var(--color-on-accent);
   font-weight: 600;
 }
 
 .switch__choice input:focus-visible + span {
   outline: 2px solid var(--color-accent);
-  outline-offset: -4px;
+  outline-offset: 1px;
+}
+
+/* The steps of the Predicted Departure */
+.steps {
+  display: flex;
+  flex-direction: column;
+}
+
+.steps > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.steps > div:first-child {
+  border-top: none;
+}
+
+.steps dt {
+  min-width: 0;
+  color: var(--color-soft);
+}
+
+.steps dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.steps .steps__result dt {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.steps + .muted {
+  margin-top: 0.5rem;
+}
+
+/* The plane's day */
+
+.rotation-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-top: 0.75rem;
+}
+
+.whereabouts {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 500;
+}
+
+.whereabouts::before {
+  content: '';
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.rotation {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  list-style: none;
+}
+
+.leg-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.125rem;
+}
+
+.leg-card .flight-card {
+  gap: 0.75rem;
+}
+
+.leg-card .route__city {
+  font-size: 0.8125rem;
+}
+
+.leg-card .route__code {
+  font-size: 1.5rem;
+}
+
+.leg-card .times__time {
+  font-size: 1.125rem;
+}
+
+.leg-card--inbound {
+  border-color: var(--color-text);
+}
+
+.leg-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.875rem;
+}
+
+.leg-card__flight {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.turnaround {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.turnaround::before,
+.turnaround::after {
+  content: '';
+  width: 0;
+  height: 0.75rem;
+  border-left: 2px dashed var(--color-line);
+}
+
+.turnaround__chip {
+  padding: 0.25rem 0.875rem;
+  border: 1px solid var(--color-line);
+  border-radius: 999px;
+  color: var(--color-soft);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.turnaround__chip--warn {
+  border-color: var(--color-late);
+  color: var(--color-late);
+}
+
+.yours {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 1.125rem;
+  border-color: var(--color-accent);
+}
+
+.yours__route {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.yours > :last-child {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

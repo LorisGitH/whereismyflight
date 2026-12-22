@@ -7,6 +7,7 @@ import type { Settings } from '../domain/settings/settings';
 import type { SettingsRepository } from '../domain/settings/settingsRepository';
 import { localDate, type Instant } from '../domain/time';
 import { FlightScreen } from './flight/FlightScreen';
+import { BackIcon, SettingsIcon } from './icons';
 import { AccessCodeForm } from './settings/AccessCodeForm';
 import { HomeScreen } from './trackedFlights/HomeScreen';
 
@@ -72,6 +73,10 @@ export function App({
     setSettings(next);
   };
 
+  const goHome = () => {
+    setScreen({ kind: 'home' });
+  };
+
   const content = () => {
     if (settings === 'loading') return <p role="status">{t('app.loading')}</p>;
     if (settings === 'failed') {
@@ -112,14 +117,15 @@ export function App({
           onClock={(clock) => {
             changeSettings({ clock });
           }}
+          onBack={goHome}
         />
       );
     }
     if (screen.kind === 'settings') {
       return (
-        <section className="card" aria-labelledby="settings-title">
-          <h2 id="settings-title" className="card__title">
-            {t('settings.title')}
+        <section className="card" aria-labelledby="settings-access-title">
+          <h2 id="settings-access-title" className="card__title">
+            {t('accessCode.title')}
           </h2>
           <AccessCodeForm
             proxy={proxy}
@@ -147,29 +153,59 @@ export function App({
 
   const ready =
     typeof settings === 'object' && settings.accessCode !== undefined;
-  return (
-    <div className="shell">
-      <header className="shell__header">
-        <div>
-          <h1 className="shell__title">{t('app.name')}</h1>
-          <p className="shell__tagline">{t('app.tagline')}</p>
-        </div>
-        {ready && (
+
+  /** The Tracked Flight screen has its own header, with the flight number. */
+  const header = () => {
+    if (!ready) {
+      return (
+        <header className="screen-header">
+          <div className="screen-header__title">
+            <h1 className="screen-title">{t('app.name')}</h1>
+            <p className="muted">{t('app.tagline')}</p>
+          </div>
+        </header>
+      );
+    }
+    if (screen.kind === 'settings') {
+      return (
+        <header className="screen-header">
           <button
             type="button"
-            className="button button--quiet"
+            className="icon-button"
+            aria-label={t('nav.back')}
+            onClick={goHome}
+          >
+            <BackIcon />
+          </button>
+          <h1 className="screen-title">{t('settings.title')}</h1>
+        </header>
+      );
+    }
+    if (screen.kind === 'home') {
+      return (
+        <header className="screen-header">
+          <h1 className="screen-title screen-title--large">
+            {t('trackedFlights.title')}
+          </h1>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={t('nav.settings')}
             onClick={() => {
-              setScreen(
-                screen.kind === 'home'
-                  ? { kind: 'settings' }
-                  : { kind: 'home' },
-              );
+              setScreen({ kind: 'settings' });
             }}
           >
-            {screen.kind === 'home' ? t('nav.settings') : t('nav.back')}
+            <SettingsIcon />
           </button>
-        )}
-      </header>
+        </header>
+      );
+    }
+    return null;
+  };
+
+  return (
+    <div className="shell">
+      {header()}
       <main className="shell__main">{content()}</main>
     </div>
   );

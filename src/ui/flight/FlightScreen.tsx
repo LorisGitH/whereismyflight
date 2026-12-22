@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { minimumTurnaround } from '../../domain/aircraft/minimumTurnaround';
+import { whereabouts } from '../../domain/aircraft/whereabouts';
+import { flightTimes } from '../../domain/flight/flightTimes';
 import { predictDeparture } from '../../domain/flight/prediction';
 import type { TrackedFlightRefresher } from '../../domain/flight/refresh';
 import {
@@ -14,11 +17,14 @@ import type { TrackedFlightRepository } from '../../domain/flight/trackedFlightR
 import type { ProxyProblem } from '../../domain/proxyApi';
 import type { Clock, TimeView } from '../../domain/settings/settings';
 import { minutesBetween, type Instant } from '../../domain/time';
-import { formatLocalTime } from '../time';
+import { delayNote } from '../card/delayNote';
+import { FlightCardBody } from '../card/FlightCardBody';
+import { BackIcon, RefreshIcon } from '../icons';
+import { formatCalendarDate, formatLocalTime } from '../time';
 import { createTimeFormatter } from '../timeFormat';
 import { describeProblem } from './describeProblem';
-import { PlaneSection } from './PlaneSection';
-import { DepartureSection } from './DepartureSection';
+import { describeWhereabouts } from './describeWhereabouts';
+import { PredictionCard } from './PredictionCard';
 import {
   createRefreshLoop,
   documentVisibility,
@@ -40,6 +46,7 @@ interface FlightScreenProps {
   clock: Clock;
   onTimeView: (timeView: TimeView) => void;
   onClock: (clock: Clock) => void;
+  onBack: () => void;
 }
 
 type View =
@@ -53,8 +60,8 @@ type View =
     };
 
 /**
- * One Tracked Flight: its plane, where that plane is, the Predicted Departure and the
- * Rotation. It is looked up on opening, then every few minutes while visible, and on
+ * One Tracked Flight: its card with the plane, the Predicted Departure and the Rotation,
+ * with where the plane is now. It is looked up on opening, then every few minutes while visible, and on
  * demand (ADR 0006); the last Snapshot shows meanwhile, and stays when a lookup fails.
  */
 export function FlightScreen({
@@ -68,6 +75,7 @@ export function FlightScreen({
   clock,
   onTimeView,
   onClock,
+  onBack,
 }: FlightScreenProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<View>({ status: 'loading' });
@@ -142,21 +150,36 @@ export function FlightScreen({
     };
   }, [id, trackedFlights, refresher, now, visibility]);
 
-  if (view.status === 'loading') {
-    return <p role="status">{t('app.loading')}</p>;
-  }
-  if (view.status === 'missing' || view.status === 'storageFailed') {
+  const backButton = (
+    <button
+      type="button"
+      className="icon-button"
+      aria-label={t('nav.back')}
+      onClick={onBack}
+    >
+      <BackIcon />
+    </button>
+  );
+
+  if (view.status !== 'ready' && view.status !== 'refreshing') {
     return (
-      <p role="alert" className="field__error">
-        {view.status === 'missing'
-          ? t('flight.missing')
-          : t('app.storageUnavailable')}
-      </p>
+      <>
+        <header className="screen-header">{backButton}</header>
+        {view.status === 'loading' ? (
+          <p role="status">{t('app.loading')}</p>
+        ) : (
+          <p role="alert" className="field__error">
+            {view.status === 'missing'
+              ? t('flight.missing')
+              : t('app.storageUnavailable')}
+          </p>
+        )}
+      </>
     );
   }
 
   const { record, problem } = view;
-  const { snapshot, trackedFlight } = record;
+  const { snapshot, trackedFlight, lastSwap } = record;
   const operatingFlight = snapshot?.flight.operatingFlight;
   const leg = operatingFlight?.leg;
   const built = snapshot && leg && buildRotation(snapshot.flight.legs, leg.id);
@@ -183,66 +206,51 @@ export function FlightScreen({
   // Offline with a Snapshot, the "Offline · updated" line says it all.
   const showProblem = problem && !(problem.error === 'unreachable' && snapshot);
   const refreshable = isRefreshable(record, now());
+  const refreshing = view.status === 'refreshing';
   const time = createTimeFormatter(clock, timeZone, now());
   const beyondLookahead = !isWithinLookahead(trackedFlight.date, now());
+  const age = dataAge();
+  const times = leg && flightTimes(leg, prediction, timeView);
+  const where =
+    assignment && snapshot?.position && rotation
+      ? describeWhereabouts(whereabouts(snapshot.position, rotation), t, time)
+      : undefined;
 
   return (
     <article className="flight-screen" aria-labelledby="flight-title">
-      <header className="flight-screen__header">
-        <h2 id="flight-title" className="flight-screen__title">
-          {formatTicketedFlightNumber(trackedFlight.flightNumber)}
-        </h2>
-        {leg && (
-          <>
-            {operatingFlight.codeshare && (
-              <p className="muted">
-                {t('flight.operatedAs', { flight: leg.flightNumber })}
-              </p>
+      <header className="screen-header">
+        {backButton}
+        <div className="screen-header__title">
+          <h1 id="flight-title" className="screen-title">
+            {formatTicketedFlightNumber(trackedFlight.flightNumber)}
+          </h1>
+          <p className="muted">
+            <span>{formatCalendarDate(trackedFlight.date)}</span>
+            {age && (
+              <>
+                {' · '}
+                <span role="status">{age}</span>
+              </>
             )}
-            <p>
-              {t('flight.route', {
-                fromCity: leg.origin.city,
-                from: leg.origin.code,
-                toCity: leg.destination.city,
-                to: leg.destination.code,
-              })}
-            </p>
-            <p>
-              {t('flight.scheduledDeparture', {
-                time: time.at(leg.departure.scheduled, leg.origin),
-              })}
-            </p>
-          </>
-        )}
-        <div className="flight-screen__freshness">
-          {dataAge() && (
-            <p className="muted" role="status">
-              {dataAge()}
-            </p>
-          )}
-          {refreshable && (
-            <button
-              type="button"
-              className="button button--quiet"
-              disabled={view.status === 'refreshing'}
-              onClick={() => void loop.current?.refreshNow()}
-            >
-              {view.status === 'refreshing'
-                ? t('flight.refreshing')
-                : t('flight.refresh')}
-            </button>
-          )}
+          </p>
         </div>
+        {refreshable && (
+          <button
+            type="button"
+            className={`icon-button${refreshing ? ' icon-button--busy' : ''}`}
+            aria-label={
+              refreshing ? t('flight.refreshing') : t('flight.refresh')
+            }
+            disabled={refreshing}
+            onClick={() => void loop.current?.refreshNow()}
+          >
+            <RefreshIcon />
+          </button>
+        )}
       </header>
-      <TimeSwitches
-        timeView={timeView}
-        clock={clock}
-        onTimeView={onTimeView}
-        onClock={onClock}
-      />
-      {time.zoneName && (
+      {operatingFlight?.codeshare && leg && (
         <p className="muted">
-          {t('switches.deviceZone', { zone: time.zoneName })}
+          {t('flight.operatedAs', { flight: leg.flightNumber })}
         </p>
       )}
       {beyondLookahead && !problem && (
@@ -253,22 +261,74 @@ export function FlightScreen({
           {describeProblem(problem, trackedFlight, t)}
         </p>
       )}
-      {snapshot && leg && (
+      {lastSwap && (
+        <p className="alert">
+          {t('plane.swap', {
+            from: lastSwap.from,
+            to: lastSwap.to,
+            time: formatLocalTime(lastSwap.at, timeZone),
+          })}
+        </p>
+      )}
+      {snapshot && leg && times && (
         <>
-          <PlaneSection
-            record={record}
-            rotation={rotation}
-            timeZone={timeZone}
-            time={time}
+          <section className="card flight-hero" aria-label={t('flight.yours')}>
+            <FlightCardBody
+              leg={leg}
+              times={times}
+              now={now()}
+              time={time}
+              departureNote={delayNote(times, t)}
+              countdown
+            />
+            {assignment ? (
+              <p className="tag tag--accent">
+                {t('plane.assigned', {
+                  registration: assignment.registration,
+                  type: minimumTurnaround(assignment.aircraftType).name,
+                })}
+              </p>
+            ) : (
+              <p className="tag tag--pending">{t('plane.unassigned')}</p>
+            )}
+            {!assignment && operatingFlight.plannedAircraftType && (
+              <p className="muted">
+                {t('plane.planned', {
+                  type: minimumTurnaround(operatingFlight.plannedAircraftType)
+                    .name,
+                })}
+              </p>
+            )}
+          </section>
+          <TimeSwitches
+            timeView={timeView}
+            clock={clock}
+            onTimeView={onTimeView}
+            onClock={onClock}
           />
-          <DepartureSection
+          {time.zoneName && (
+            <p className="muted">
+              {t('switches.deviceZone', { zone: time.zoneName })}
+            </p>
+          )}
+          <PredictionCard
             leg={leg}
             prediction={prediction}
             timeView={timeView}
             time={time}
           />
           {assignment && rotation && (
-            <RotationList rotation={rotation} time={time} />
+            <RotationList
+              rotation={rotation}
+              registration={assignment.registration}
+              trackedTimes={times}
+              minimumTurnaround={
+                minimumTurnaround(assignment.aircraftType).minutes
+              }
+              {...(where === undefined ? {} : { whereabouts: where })}
+              now={now()}
+              time={time}
+            />
           )}
         </>
       )}

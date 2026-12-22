@@ -26,6 +26,8 @@ export interface Prediction {
   departure: Instant;
   /** Minutes after the scheduled departure; never negative. */
   delayMinutes: number;
+  /** The Predicted Arrival: the Predicted Departure plus the scheduled flight time. */
+  arrival: Instant;
   steps: PredictionSteps;
 }
 
@@ -64,10 +66,14 @@ export function predictDeparture(
   const heldBySchedule = earliestDeparture <= scheduledDeparture;
   const departure = heldBySchedule ? scheduledDeparture : earliestDeparture;
 
+  const scheduledFlightTime =
+    trackedLeg.arrival.scheduled - trackedLeg.departure.scheduled;
+
   return {
     kind: 'predicted',
     departure,
     delayMinutes: minutesBetween(scheduledDeparture, departure),
+    arrival: departure + scheduledFlightTime,
     steps: {
       inboundLeg,
       inboundArrival,

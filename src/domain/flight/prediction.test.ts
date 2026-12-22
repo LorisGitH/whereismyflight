@@ -45,6 +45,20 @@ const tracked = (status: LegStatus = 'scheduled', actualDeparture?: string) =>
   });
 
 describe('predictDeparture', () => {
+  it('predicts the arrival a scheduled flight time after the Predicted Departure', () => {
+    const prediction = predicted(
+      predictDeparture(
+        rotationOf([
+          inbound({ estimatedArrival: '2026-12-22T14:05' }),
+          tracked(),
+        ]),
+        'A20N',
+      ),
+    );
+
+    expect(prediction.arrival).toBe(utc('2026-12-22T16:10'));
+  });
+
   it('predicts the scheduled departure when the Inbound Leg is on time', () => {
     const prediction = predicted(
       predictDeparture(rotationOf([inbound({}), tracked()]), 'A20N'),

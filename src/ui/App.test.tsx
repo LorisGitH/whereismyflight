@@ -152,7 +152,7 @@ describe('adding a flight', () => {
 });
 
 describe('the list of flights', () => {
-  it('shows the route, the plane and the Predicted Departure once looked up', async () => {
+  it('shows the route, the plane and the Predicted Departure and Arrival once looked up', async () => {
     const record = recordSnapshot(newTrackedFlightRecord(AF1504, NOW), {
       fetchedAt: NOW,
       flight: fetchedAnswer(),
@@ -160,10 +160,13 @@ describe('the list of flights', () => {
     renderApp({ trackedFlights: inMemoryTrackedFlights([record]) });
 
     const flights = await list();
-    expect(flights.getByText('CDG → NCE')).toBeInTheDocument();
-    expect(
-      flights.getByText('Plane F-GKXC · predicted 14:40 CDG, +10 min'),
-    ).toBeInTheDocument();
+    expect(flights.getByText('CDG')).toBeInTheDocument();
+    expect(flights.getByText('NCE')).toBeInTheDocument();
+    expect(flights.getByText('14:40')).toBeInTheDocument();
+    expect(flights.getByText('+10 min late')).toBeInTheDocument();
+    expect(flights.getByText('16:10')).toBeInTheDocument();
+    expect(flights.getByText('Leaves in 3h 40m')).toBeInTheDocument();
+    expect(flights.getByText('AF1504 · F-GKXC')).toBeInTheDocument();
   });
 
   it('says when a flight is too far ahead to look up', async () => {
@@ -248,9 +251,7 @@ describe('refreshing the list', () => {
       proxy,
     });
 
-    expect(
-      await screen.findByText('Plane F-GKXC · predicted 14:40 CDG, +10 min'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('AF1504 · F-GKXC')).toBeInTheDocument();
     expect(proxy.calls).toEqual(['flight 2026-12-22', 'position F-GKXC']);
   });
 
@@ -264,7 +265,7 @@ describe('refreshing the list', () => {
     });
     renderApp({ trackedFlights: inMemoryTrackedFlights([fresh]), proxy });
 
-    await screen.findByText('Plane F-GKXC · predicted 14:40 CDG, +10 min');
+    await screen.findByText('AF1504 · F-GKXC');
     expect(proxy.calls).toEqual([]);
   });
 
@@ -279,8 +280,6 @@ describe('refreshing the list', () => {
     await user.type(await screen.findByLabelText(/Flight number/), 'AF1504');
     await user.click(screen.getByRole('button', { name: 'Add flight' }));
 
-    expect(
-      await screen.findByText('Plane F-GKXC · predicted 14:40 CDG, +10 min'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('AF1504 · F-GKXC')).toBeInTheDocument();
   });
 });
