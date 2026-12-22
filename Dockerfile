@@ -4,9 +4,10 @@
 # domain it imports, and package.json.
 #
 # One stage is enough: Node runs src/server's TypeScript directly (type stripping), so there is
-# no build step. Its one package, pg (ADR 0010), and pg's dependencies are plain JavaScript, so
-# node_modules is copied as installed. With no RUN step, buildx also makes the amd64 image
-# without emulation.
+# no build step. Its one package, pg 8.23.1 (ADR 0010), and pg's dependencies are plain
+# JavaScript: a production install holds no native addon and runs no install script (observed
+# 2026-12-22), so node_modules is copied as installed, pnpm's relative symlinks included. With no
+# RUN step, buildx also makes the amd64 image without emulation.
 #
 # Runs as the image's `node` user (uid 1000) on port 8080, so the Pod passes Kubernetes Pod
 # Security `restricted`. Secrets (AEROAPI_KEY, ACCESS_CODE) come from the environment at
