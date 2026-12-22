@@ -30,6 +30,26 @@ describe('readConfig', () => {
       budgetFile: '/data/budget.json',
       staticDir: '/app/dist',
     });
+    expect(
+      readConfig({
+        ...COMPLETE,
+        BUDGET_DATABASE_URL: 'postgresql://user:pass@db:5432/budget',
+      }),
+    ).toMatchObject({
+      budgetDatabaseUrl: 'postgresql://user:pass@db:5432/budget',
+    });
+  });
+
+  it('refuses two budget stores, without printing either', () => {
+    expect(() =>
+      readConfig({
+        ...COMPLETE,
+        BUDGET_FILE: '/data/budget.json',
+        BUDGET_DATABASE_URL: 'postgresql://user:secret@db/budget',
+      }),
+    ).toThrow(
+      new ConfigError('Set BUDGET_FILE or BUDGET_DATABASE_URL, not both'),
+    );
   });
 
   it('names every missing variable, and none of the values', () => {

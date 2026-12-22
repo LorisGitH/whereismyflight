@@ -8,6 +8,7 @@ import {
   createMonthlyBudget,
 } from './budget.ts';
 import { ConfigError, readConfig, type Config } from './config.ts';
+import { createPostgresBudgetStore } from './postgresBudgetStore.ts';
 import { createProxy, type ApiRoute } from './proxy.ts';
 import { createFlightRoute } from './routes/flightRoute.ts';
 import { createPositionRoute } from './routes/positionRoute.ts';
@@ -28,12 +29,19 @@ function configOrExit(): Config {
 
 const config = configOrExit();
 const now = Date.now;
+const databaseStore = config.budgetDatabaseUrl
+  ? createPostgresBudgetStore(config.budgetDatabaseUrl)
+  : undefined;
+const store =
+  databaseStore ??
+  (config.budgetFile ? createFileBudgetStore(config.budgetFile) : undefined);
 const budget = createMonthlyBudget({
   limitUsd: config.monthlyBudgetUsd,
   now,
-  ...(config.budgetFile
-    ? { store: createFileBudgetStore(config.budgetFile) }
-    : {}),
+  ...(store ? { store } : {}),
+  log: (line) => {
+    console.log(line);
+  },
 });
 const flightDataProvider = createAeroApiFlightDataProvider({
   client: createAeroApiClient({ apiKey: config.aeroApiKey }),
@@ -63,16 +71,26 @@ const server = createServer(
   }),
 );
 
+// The page and /api/health don't wait for the budget store: lookups are refused until it answers.
 server.listen(config.port, () => {
+  console.log(`Proxy listening on port ${String(config.port)}.`);
+});
+void budget.ready.then(() => {
   const spent = budget.spentUsd().toFixed(2);
   const limit = config.monthlyBudgetUsd.toFixed(2);
   console.log(
-    `Proxy listening on port ${String(config.port)}. Monthly Budget: $${spent} of $${limit} spent, resets on ${budget.resetsOn()}.`,
+    `Monthly Budget: $${spent} of $${limit} spent, resets on ${budget.resetsOn()}.`,
   );
 });
 
+// Unrecorded spending is sent to the store before the Proxy exits.
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
   process.once(signal, () => {
-    server.close(() => process.exit(0));
+    server.close(() => {
+      void budget
+        .flush()
+        .then(() => databaseStore?.close())
+        .finally(() => process.exit(0));
+    });
   });
 }

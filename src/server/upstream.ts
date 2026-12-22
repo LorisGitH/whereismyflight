@@ -1,6 +1,7 @@
 import type { CalendarDate } from '../domain/calendarDate.ts';
 import type { Instant } from '../domain/time.ts';
 import type { SpendingLimit } from './budget.ts';
+import { ProviderError } from './providerError.ts';
 
 export class BudgetReachedError extends Error {
   override name = 'BudgetReachedError';
@@ -56,6 +57,8 @@ export function createUpstream(options: {
       if (cached && cached.expires >= now()) return cached.value as T;
       const pending = inFlight.get(key);
       if (pending) return (await pending) as T;
+      // The spending so far is unknown (its store isn't answering): try again later.
+      if (!budget.known()) throw new ProviderError('busy');
       if (!budget.canAfford(cost))
         throw new BudgetReachedError(budget.resetsOn());
 

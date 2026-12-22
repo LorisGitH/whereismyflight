@@ -8,6 +8,8 @@ export interface Config {
   staticDir: string;
   /** Where the month's spending is kept across restarts; in memory only when absent. */
   budgetFile?: string;
+  /** A Postgres URL to keep the month's spending in instead (ADR 0010). Never logged. */
+  budgetDatabaseUrl?: string;
 }
 
 export class ConfigError extends Error {
@@ -47,6 +49,10 @@ export function readConfig(env: Environment): Config {
   // Empty optional variables count as unset, like the required ones.
   const staticDir = (env.STATIC_DIR ?? '').trim();
   const budgetFile = (env.BUDGET_FILE ?? '').trim();
+  const budgetDatabaseUrl = (env.BUDGET_DATABASE_URL ?? '').trim();
+  if (budgetFile !== '' && budgetDatabaseUrl !== '') {
+    throw new ConfigError('Set BUDGET_FILE or BUDGET_DATABASE_URL, not both');
+  }
   return {
     aeroApiKey: value('AEROAPI_KEY'),
     accessCode: value('ACCESS_CODE'),
@@ -54,5 +60,6 @@ export function readConfig(env: Environment): Config {
     port,
     staticDir: staticDir === '' ? 'dist' : staticDir,
     ...(budgetFile === '' ? {} : { budgetFile }),
+    ...(budgetDatabaseUrl === '' ? {} : { budgetDatabaseUrl }),
   };
 }
