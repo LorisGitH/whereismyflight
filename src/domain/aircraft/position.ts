@@ -1,5 +1,5 @@
-import type { Instant } from '../time';
-import type { Registration } from './aircraft';
+import type { Instant } from '../time.ts';
+import type { Registration } from './aircraft.ts';
 
 /** Where an Aircraft is right now, from public ADS-B data. */
 export type Position =

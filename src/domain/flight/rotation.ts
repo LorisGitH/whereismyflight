@@ -1,5 +1,5 @@
-import { minutesBetween } from '../time';
-import { bestTime, type Airport, type Leg } from './leg';
+import { minutesBetween } from '../time.ts';
+import { bestTime, type Airport, type Leg } from './leg.ts';
 
 /** A ground stop longer than this ends the Rotation: it is the Overnight Stop. */
 export const OVERNIGHT_STOP_MINUTES = 6 * 60;

@@ -1,7 +1,7 @@
-import type { Assignment, Registration } from '../aircraft/aircraft';
-import type { Instant } from '../time';
-import type { Leg } from './leg';
-import type { TrackedFlight } from './trackedFlight';
+import type { Assignment, Registration } from '../aircraft/aircraft.ts';
+import type { Instant } from '../time.ts';
+import type { Leg } from './leg.ts';
+import type { TrackedFlight } from './trackedFlight.ts';
 
 /** What a Tracked Flight resolves to. */
 export interface OperatingFlight {

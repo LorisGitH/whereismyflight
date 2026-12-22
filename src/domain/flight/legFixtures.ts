@@ -1,4 +1,4 @@
-import type { Airport, Leg, LegStatus } from './leg';
+import type { Airport, Leg, LegStatus } from './leg.ts';
 
 /** Airports and Legs for tests. Not used by the app. */
 export const AIRPORTS = {

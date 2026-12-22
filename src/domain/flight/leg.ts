@@ -1,4 +1,4 @@
-import type { Instant } from '../time';
+import type { Instant } from '../time.ts';
 
 export interface Airport {
   /** IATA code when the airport has one (`CDG`), ICAO otherwise. */

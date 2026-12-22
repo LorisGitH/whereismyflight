@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detectSwap } from './swap';
+import { detectSwap } from './swap.ts';
 
 describe('detectSwap', () => {
   it('reports a Swap when the Registration changes', () => {

@@ -9,10 +9,25 @@ Tool versions are pinned in [`mise.toml`](mise.toml). With [mise](https://mise.j
 ```sh
 mise install          # Node and pnpm at the pinned versions
 pnpm install
-pnpm dev              # local dev server
+cp .env.example .env.local   # the Proxy's settings for development (git-ignored)
+pnpm dev              # Vite dev server, plus the Proxy that it forwards /api to
 pnpm check            # format check, lint, type check and tests, as CI runs them
 pnpm build            # production build into dist/
+pnpm start            # the Proxy serving dist/, as in production (needs the variables below)
 ```
+
+The Proxy ([`src/server`](src/server)) runs on Node's built-in TypeScript support, with no build step. It refuses to start without these environment variables:
+
+| Variable             | Meaning                                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `AEROAPI_KEY`        | The FlightAware AeroAPI key                                                                                                     |
+| `ACCESS_CODE`        | The Access Code the app sends in `X-Access-Code`                                                                                |
+| `MONTHLY_BUDGET_USD` | The Monthly Budget: AeroAPI spend allowed per calendar month, UTC ([ADR 0004](docs/adr/0004-access-code-and-monthly-budget.md)) |
+| `PORT`               | The port to listen on                                                                                                           |
+| `BUDGET_FILE`        | Optional: a JSON file that keeps the month's spending across restarts; in memory only without it                                |
+| `STATIC_DIR`         | Optional: the built app to serve, `dist` by default                                                                             |
+
+`GET /api/health` answers without the Access Code, for the Cluster. Every other `/api` path needs it, and `GET /api/access` only checks it (204 or 401).
 
 ## Project structure
 
