@@ -61,6 +61,7 @@ export function createProxyApi(
       ),
     fetchPosition: (accessCode, registration) =>
       get(`/api/positions/${encodeURIComponent(registration)}`, accessCode),
+    fetchBudget: (accessCode) => get('/api/budget', accessCode),
   };
 }
 

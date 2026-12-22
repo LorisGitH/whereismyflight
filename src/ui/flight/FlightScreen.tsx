@@ -280,6 +280,7 @@ export function FlightScreen({
               time={time}
               departureNote={delayNote(times, t)}
               countdown
+              showPlanned
             />
             {assignment ? (
               <p className="tag tag--accent">

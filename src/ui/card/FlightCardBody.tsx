@@ -24,7 +24,7 @@ interface FlightCardBodyProps {
   arrivalNote?: Note;
   /** Says how long until departure, under the flight time. */
   countdown?: boolean;
-  /** Adds the scheduled time under an actual or expected time that differs from it. */
+  /** Adds the scheduled time under a predicted, actual or expected time that differs from it. */
   showPlanned?: boolean;
 }
 
@@ -53,16 +53,14 @@ export function FlightCardBody({
     text: t(`card.arrival.${times.arrivalSource}`),
   };
 
-  /** "Planned 08:00" when the time shown is the airline's actual or expected one, and moved. */
+  /** "Planned 08:00" when the time shown is not the scheduled one, and differs from it. */
   const planned = (
     shown: Instant,
     source: FlightTimes['departureSource'],
     scheduled: Instant,
     airport: Airport,
   ) => {
-    if (!showPlanned || source === 'scheduled' || source === 'predicted') {
-      return null;
-    }
+    if (!showPlanned || source === 'scheduled') return null;
     const plannedTime = time.clockTime(scheduled, airport);
     if (plannedTime === time.clockTime(shown, airport)) return null;
     return (

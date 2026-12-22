@@ -28,6 +28,14 @@ export const en = {
   settings: {
     title: 'Settings',
   },
+  budget: {
+    title: 'Monthly Budget',
+    spent: '{{spent}} of {{limit}}',
+    explain: 'Spent on flight lookups this month, as your server counts it.',
+    resetsOn: 'Resets on {{date}}',
+    reached: 'Used up: lookups resume on {{date}}.',
+    unavailable: "Couldn't read the Monthly Budget right now.",
+  },
   addFlight: {
     title: 'Add a flight',
     flightNumber: 'Flight number',

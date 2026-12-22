@@ -18,6 +18,14 @@ export type ProxyProblem =
 export type ProxyResult<T> =
   { ok: true; value: T } | ({ ok: false } & ProxyProblem);
 
+/** The Proxy's Monthly Budget: what it has spent on the Flight Data Provider this month. */
+export interface MonthlyBudgetStatus {
+  spentUsd: number;
+  limitUsd: number;
+  /** The first day of next month (UTC), when the spending goes back to zero. */
+  resetsOn: CalendarDate;
+}
+
 /** What the app asks the Proxy. Implemented in `src/app` with fetch. */
 export interface ProxyApi {
   /** Whether the Proxy accepts this Access Code; `unreachable` when there's no answer. */
@@ -32,4 +40,6 @@ export interface ProxyApi {
     accessCode: string,
     registration: Registration,
   ): Promise<ProxyResult<Position>>;
+  /** `GET /api/budget`. */
+  fetchBudget(accessCode: string): Promise<ProxyResult<MonthlyBudgetStatus>>;
 }

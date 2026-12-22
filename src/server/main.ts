@@ -10,6 +10,7 @@ import {
 import { ConfigError, readConfig, type Config } from './config.ts';
 import { createPostgresBudgetStore } from './postgresBudgetStore.ts';
 import { createProxy, type ApiRoute } from './proxy.ts';
+import { createBudgetRoute } from './routes/budgetRoute.ts';
 import { createFlightRoute } from './routes/flightRoute.ts';
 import { createPositionRoute } from './routes/positionRoute.ts';
 import { createUpstream } from './upstream.ts';
@@ -58,6 +59,7 @@ const positionSource = createAdsbLolPositionSource({
 const routes: ApiRoute[] = [
   createFlightRoute({ provider: flightDataProvider, now }),
   createPositionRoute({ source: positionSource }),
+  createBudgetRoute({ budget, limitUsd: config.monthlyBudgetUsd }),
 ];
 
 const server = createServer(

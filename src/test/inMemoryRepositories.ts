@@ -6,7 +6,11 @@ import {
 } from '../domain/flight/trackedFlightRecord';
 import type { Position } from '../domain/aircraft/position';
 import type { FlightAnswer } from '../domain/flight/flightAnswer';
-import type { ProxyApi, ProxyResult } from '../domain/proxyApi';
+import type {
+  MonthlyBudgetStatus,
+  ProxyApi,
+  ProxyResult,
+} from '../domain/proxyApi';
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings/settings';
 import type { SettingsRepository } from '../domain/settings/settingsRepository';
 
@@ -60,6 +64,7 @@ export function inMemorySettings(
 export interface FakeProxyAnswers {
   flight?: ProxyResult<FlightAnswer>;
   position?: ProxyResult<Position>;
+  budget?: ProxyResult<MonthlyBudgetStatus>;
 }
 
 /**
@@ -95,6 +100,12 @@ export function fakeProxy(
     fetchPosition(code, registration) {
       calls.push(`position ${registration}`);
       return answer(code, answers.position);
+    },
+    fetchBudget(code) {
+      return answer(
+        code,
+        answers.budget ?? { ok: false, error: 'providerUnavailable' },
+      );
     },
   };
 }

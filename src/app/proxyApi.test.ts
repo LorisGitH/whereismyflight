@@ -142,3 +142,17 @@ describe('fetchPosition', () => {
     expect(requests[0]?.url).toBe('/api/positions/F-GKXC');
   });
 });
+
+describe('fetchBudget', () => {
+  it('asks the Proxy for the Monthly Budget with the Access Code', async () => {
+    const status = { spentUsd: 0.43, limitUsd: 4.5, resetsOn: '2027-01-01' };
+    const { api, requests } = apiAnsweringJson(200, status);
+
+    await expect(api.fetchBudget('my-code')).resolves.toEqual({
+      ok: true,
+      value: status,
+    });
+    expect(requests[0]?.url).toBe('/api/budget');
+    expect(requests[0]?.headers.get('x-access-code')).toBe('my-code');
+  });
+});
