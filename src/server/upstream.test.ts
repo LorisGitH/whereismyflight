@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createMonthlyBudget } from './budget.ts';
+import { ProviderError } from './providerError.ts';
 import { BudgetReachedError, createUpstream } from './upstream.ts';
 
 const START = Date.parse('2026-12-22T10:00Z');
@@ -83,6 +84,28 @@ describe('createUpstream', () => {
     await expect(upstream.call(REQUEST, fetchFlight)).resolves.toMatchObject({
       call: 1,
     });
+  });
+
+  it('refuses calls as busy while the spending so far is unknown', async () => {
+    const budget = createMonthlyBudget({
+      limitUsd: 1,
+      now: () => START,
+      // A store that never answers: the month's spending stays unknown.
+      store: {
+        load: () => new Promise<number>(() => undefined),
+        add: () => new Promise<number>(() => undefined),
+      },
+    });
+    const upstream = createUpstream({ budget, now: () => START });
+    let calls = 0;
+
+    await expect(
+      upstream.call(REQUEST, () => {
+        calls += 1;
+        return Promise.resolve('answer');
+      }),
+    ).rejects.toEqual(new ProviderError('busy'));
+    expect(calls).toBe(0);
   });
 
   it('neither caches nor charges a failed call', async () => {

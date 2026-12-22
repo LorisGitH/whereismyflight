@@ -1,8 +1,9 @@
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  type BudgetStore,
   createDailyLimit,
   createFileBudgetStore,
   createMonthlyBudget,
@@ -39,19 +40,23 @@ describe('createMonthlyBudget', () => {
     expect(budget.resetsOn()).toBe('2027-02-01');
   });
 
-  it('keeps the month’s spending in a file across restarts', () => {
+  it('keeps the month’s spending in a file across restarts', async () => {
     const file = budgetFile();
-    createMonthlyBudget({
+    const first = createMonthlyBudget({
       limitUsd: 1,
       now: () => DEC_22,
       store: createFileBudgetStore(file),
-    }).record(0.25);
+    });
+    await first.ready;
+    first.record(0.25);
+    await first.flush();
 
     const restarted = createMonthlyBudget({
       limitUsd: 1,
       now: () => DEC_22,
       store: createFileBudgetStore(file),
     });
+    await restarted.ready;
     expect(restarted.spentUsd()).toBeCloseTo(0.25);
     expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({
       month: '2026-12',
@@ -59,7 +64,7 @@ describe('createMonthlyBudget', () => {
     });
   });
 
-  it('ignores a file from a previous month', () => {
+  it('ignores a file from a previous month', async () => {
     const file = budgetFile();
     writeFileSync(file, JSON.stringify({ month: '2026-11', spentUsd: 0.9 }));
 
@@ -68,14 +73,175 @@ describe('createMonthlyBudget', () => {
       now: () => DEC_22,
       store: createFileBudgetStore(file),
     });
+    await budget.ready;
     expect(budget.spentUsd()).toBe(0);
   });
 
-  it('starts from zero when the file is missing or unreadable', () => {
+  it('starts from zero when the file is missing or unreadable', async () => {
     const file = budgetFile();
-    expect(createFileBudgetStore(file).load()).toBeUndefined();
+    await expect(createFileBudgetStore(file).load('2026-12')).resolves.toBe(0);
     writeFileSync(file, 'not json');
-    expect(createFileBudgetStore(file).load()).toBeUndefined();
+    await expect(createFileBudgetStore(file).load('2026-12')).resolves.toBe(0);
+  });
+});
+
+/** A BudgetStore in memory whose answers the test controls. */
+function fakeStore(spent: Record<string, number> = {}) {
+  const adds: [string, number][] = [];
+  let failures = 0;
+  let failure: Error = Object.assign(new Error('connect ECONNREFUSED'), {
+    code: 'ECONNREFUSED',
+  });
+  const store: BudgetStore = {
+    load(month) {
+      if (failures > 0) {
+        failures -= 1;
+        return Promise.reject(failure);
+      }
+      return Promise.resolve(spent[month] ?? 0);
+    },
+    add(month, costUsd) {
+      if (failures > 0) {
+        failures -= 1;
+        return Promise.reject(failure);
+      }
+      adds.push([month, costUsd]);
+      spent[month] = (spent[month] ?? 0) + costUsd;
+      return Promise.resolve(spent[month]);
+    },
+  };
+  return {
+    store,
+    adds,
+    spent,
+    /** The next `count` calls fail with `error`. */
+    fail(count: number, error: Error = failure) {
+      failures = count;
+      failure = error;
+    },
+  };
+}
+
+describe('createMonthlyBudget with a store', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('allows no call until the month’s spending is read from the store', async () => {
+    const { store } = fakeStore({ '2026-12': 0.9 });
+    const budget = createMonthlyBudget({
+      limitUsd: 1,
+      now: () => DEC_22,
+      store,
+    });
+
+    expect(budget.known()).toBe(false);
+    await budget.ready;
+    expect(budget.known()).toBe(true);
+    expect(budget.spentUsd()).toBeCloseTo(0.9);
+    expect(budget.canAfford(0.2)).toBe(false);
+  });
+
+  it('asks again while the store is unavailable', async () => {
+    vi.useFakeTimers();
+    const fake = fakeStore({ '2026-12': 0.5 });
+    fake.fail(2);
+    const budget = createMonthlyBudget({
+      limitUsd: 1,
+      now: () => DEC_22,
+      store: fake.store,
+      retryMs: 5_000,
+    });
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(budget.known()).toBe(false);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(budget.known()).toBe(true);
+    expect(budget.spentUsd()).toBeCloseTo(0.5);
+  });
+
+  it('adds each call to the store', async () => {
+    const fake = fakeStore();
+    const budget = createMonthlyBudget({
+      limitUsd: 1,
+      now: () => DEC_22,
+      store: fake.store,
+    });
+    await budget.ready;
+
+    budget.record(0.25);
+    budget.record(0.005);
+    await budget.flush();
+    expect(fake.adds).toEqual([
+      ['2026-12', 0.25],
+      ['2026-12', 0.005],
+    ]);
+  });
+
+  it('counts what another Proxy spent, as the store reports it', async () => {
+    const fake = fakeStore();
+    const budget = createMonthlyBudget({
+      limitUsd: 1,
+      now: () => DEC_22,
+      store: fake.store,
+    });
+    await budget.ready;
+    fake.spent['2026-12'] = 0.5; // the other pod of a rolling update
+
+    budget.record(0.25);
+    await budget.flush();
+    expect(budget.spentUsd()).toBeCloseTo(0.75);
+  });
+
+  it('sends again what the store failed to record, and keeps counting meanwhile', async () => {
+    vi.useFakeTimers();
+    const fake = fakeStore();
+    const budget = createMonthlyBudget({
+      limitUsd: 1,
+      now: () => DEC_22,
+      store: fake.store,
+      retryMs: 5_000,
+    });
+    await budget.ready;
+
+    fake.fail(1);
+    budget.record(0.25);
+    await vi.advanceTimersByTimeAsync(0);
+    budget.record(0.1);
+    expect(budget.spentUsd()).toBeCloseTo(0.35);
+    expect(fake.adds).toEqual([]);
+
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(fake.adds).toEqual([['2026-12', 0.35]]);
+    expect(fake.spent['2026-12']).toBeCloseTo(0.35);
+  });
+
+  it('logs an outage once with its error code, never the message, and its end', async () => {
+    vi.useFakeTimers();
+    const fake = fakeStore();
+    fake.fail(
+      3,
+      Object.assign(
+        new Error('password authentication failed for host db.example'),
+        {
+          code: '28P01',
+        },
+      ),
+    );
+    const lines: string[] = [];
+    createMonthlyBudget({
+      limitUsd: 1,
+      now: () => DEC_22,
+      store: fake.store,
+      retryMs: 5_000,
+      log: (line) => lines.push(line),
+    });
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(lines).toEqual([
+      'Budget store unavailable (28P01): lookups wait until it answers.',
+      'Budget store answering again.',
+    ]);
   });
 });
 

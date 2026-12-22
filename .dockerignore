@@ -1,6 +1,8 @@
-# Only what the Proxy runs: never .env files, tests or recorded API responses.
+# Only what the Proxy runs: never .env files, tests or recorded API responses. node_modules
+# must hold the production dependencies alone (see the Dockerfile).
 *
 !package.json
+!node_modules
 !dist
 !src/domain
 !src/server

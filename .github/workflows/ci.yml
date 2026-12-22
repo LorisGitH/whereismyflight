@@ -15,6 +15,17 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # For postgresBudgetStore.test.ts. Postgres 18.6, the version of traquenard's Shared Postgres.
+    # https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers
+    services:
+      postgres:
+        image: postgres:18.6-alpine
+        env:
+          POSTGRES_PASSWORD: test-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,6 +39,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+        env:
+          BUDGET_TEST_DATABASE_URL: postgresql://postgres:test-only@localhost:5432/postgres
       - run: pnpm build
 
       - name: Commit messages follow Conventional Commits (pull request)
