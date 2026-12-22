@@ -287,6 +287,15 @@ dd {
   appearance: none;
 }
 
+/* iOS Safari centres a date's value with flex; `display: block` above would undo it.
+   Only iOS supports -webkit-touch-callout: elsewhere flex pushes the picker icon out. */
+@supports (-webkit-touch-callout: none) {
+  .field__input[type='date'] {
+    display: flex;
+    align-items: center;
+  }
+}
+
 .field__input::-webkit-date-and-time-value {
   margin: 0;
   text-align: left;
