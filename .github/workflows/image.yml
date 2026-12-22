@@ -1,0 +1,83 @@
+# Builds the container image, checks it, and on every push to main publishes it to GHCR as
+# ghcr.io/lorisgith/whereismyflight:main-<commit unix time>-<short sha>, for arm64 and amd64.
+# traquenard's bump workflow orders tags by that timestamp (ADR 0008). Pull requests build
+# and check the image without publishing it.
+#
+# GHCR creates a package private on its first push; set it to public once in the package
+# settings, or the Cluster can't pull it.
+# https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
+name: image
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    # Native arm64, the Server's architecture, so the image is run and checked without emulation.
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/lorisgith/whereismyflight
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Node and pnpm pinned in mise.toml
+        uses: jdx/mise-action@v5
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+
+      - name: Lint the smoke script
+        run: shellcheck deploy/smoke.sh
+
+      - name: Build the image
+        run: |
+          echo "tag=main-$(git show -s --format=%ct HEAD)-$(git rev-parse --short=7 HEAD)" >> "$GITHUB_ENV"
+          docker build --platform linux/arm64 -t whereismyflight:test .
+
+      - name: Runs as a non-root user
+        run: |
+          uid=$(docker run --rm --entrypoint id whereismyflight:test -u)
+          [ "$uid" != 0 ] || { echo "the container runs as root" >&2; exit 1; }
+
+      - name: Holds no secret, test or recorded response
+        run: |
+          env=$(docker image inspect --format '{{json .Config.Env}}' whereismyflight:test)
+          if grep -qE 'AEROAPI_KEY|ACCESS_CODE' <<<"$env"; then
+            echo "the image sets a secret variable: $env" >&2; exit 1
+          fi
+          found=$(docker run --rm --entrypoint find whereismyflight:test /app \
+            \( -name '.env*' -o -name '*.test.ts' -o -name 'fixtures' \) -print)
+          [ -z "$found" ] || { echo "the image holds files it shouldn't: $found" >&2; exit 1; }
+
+      - name: Smoke check
+        # Dummy settings and a Monthly Budget of 0: the check can never call AeroAPI.
+        run: |
+          docker run -d --name app -p 8080:8080 \
+            -e AEROAPI_KEY=smoke-dummy -e ACCESS_CODE=smoke-test-code -e MONTHLY_BUDGET_USD=0 \
+            whereismyflight:test
+          for _ in $(seq 20); do curl -fs -o /dev/null http://localhost:8080/api/health && ready=1 && break; sleep 1; done
+          [ -n "${ready:-}" ] || { docker logs app; echo "the container never answered" >&2; exit 1; }
+          SMOKE_ACCESS_CODE=smoke-test-code deploy/smoke.sh http://localhost:8080 || { docker logs app; exit 1; }
+
+      - name: Push to GHCR (arm64 and amd64)
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # The Dockerfile has no RUN step, so buildx assembles the amd64 image without emulation.
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx create --name multi --driver docker-container --use
+          docker buildx build --platform linux/arm64,linux/amd64 --push -t "$IMAGE:$tag" .
+          echo "Pushed $IMAGE:$tag (linux/arm64, linux/amd64)" >> "$GITHUB_STEP_SUMMARY"

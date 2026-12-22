@@ -1,0 +1,9 @@
+# Only what the Proxy runs: never .env files, tests or recorded API responses.
+*
+!package.json
+!dist
+!src/domain
+!src/server
+src/**/*.test.ts
+src/server/fixtures
+src/domain/flight/legFixtures.ts

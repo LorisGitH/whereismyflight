@@ -45,7 +45,12 @@ Domain logic is written test-first. Commit messages follow [Conventional Commits
 
 ## Deployment
 
-WhereIsMyFlight is an installable web app that opens offline. Its icons are generated at build time from [`public/favicon.svg`](public/favicon.svg). It will run as a Project on traquenard at `flight.lallard.com`, as one image holding the app and the Proxy ([ADR 0008](docs/adr/0008-hosted-on-traquenard-at-flight-lallard-com.md)).
+WhereIsMyFlight is an installable web app that opens offline. Its icons are generated at build time from [`public/favicon.svg`](public/favicon.svg). It runs as a Project on traquenard at `flight.lallard.com`, as one image holding the app and the Proxy ([ADR 0008](docs/adr/0008-hosted-on-traquenard-at-flight-lallard-com.md)):
+
+- The [`Dockerfile`](Dockerfile) runs the Proxy (`node src/server/main.ts`) as the unprivileged `node` user on port 8080, serving `dist/`. Build `dist/` first with `pnpm build`; [`.dockerignore`](.dockerignore) sends only `dist/`, `src/server`, `src/domain` and `package.json`, never `.env` files, tests or recorded API responses. The server needs no build step and no `node_modules`.
+- The image holds no secret. The Cluster provides `AEROAPI_KEY`, `ACCESS_CODE` and `MONTHLY_BUDGET_USD` (see [Development](#development)) at run time, and optionally `BUDGET_FILE` on a volume to keep the month's spending across restarts.
+- The [image workflow](.github/workflows/image.yml) builds and checks the image on every pull request: non-root, no secrets or test files inside, and the smoke check. On every push to `main` it also publishes `ghcr.io/lorisgith/whereismyflight:main-<unix time>-<short sha>` for arm64 and amd64.
+- [`deploy/smoke.sh <base url>`](deploy/smoke.sh) checks what a browser gets: status codes, content types, cache headers, CSP, service worker and icons. It also checks the API: `/api/health` answers, and every other endpoint refuses a request without the Access Code. Set `SMOKE_ACCESS_CODE` to also check that a code is accepted. CI runs it against the image; run it against the live site after a deploy.
 
 ## Licence
 
