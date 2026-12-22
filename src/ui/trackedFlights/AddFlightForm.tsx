@@ -54,7 +54,7 @@ export function AddFlightForm({ today, onAdd }: AddFlightFormProps) {
         <div className="form__row">
           <TextField
             label={t('addFlight.flightNumber')}
-            hint={t('addFlight.flightNumberHint')}
+            placeholder={t('addFlight.flightNumberPlaceholder')}
             value={flightNumber}
             onChange={setFlightNumber}
             autoCapitalize="characters"

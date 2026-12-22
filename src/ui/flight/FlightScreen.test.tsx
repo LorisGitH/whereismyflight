@@ -46,48 +46,54 @@ async function openFlight(
   await user.click(
     await screen.findByRole('button', { name: 'Open AF1504 on Tue 22 Dec' }),
   );
-  await screen.findByRole('heading', { level: 2, name: 'AF1504' });
+  await screen.findByRole('heading', { level: 1, name: 'AF1504' });
   return { user, trackedFlights, proxy };
 }
 
 const section = (name: string) => within(screen.getByRole('region', { name }));
 
 describe('the Tracked Flight screen', () => {
-  it('shows the plane, where it is, and the Predicted Departure from a late Inbound Leg', async () => {
+  it('shows its card with the plane, and the Predicted Departure from a late Inbound Leg', async () => {
     const { trackedFlights, proxy } = await openFlight({
       flight: { ok: true, value: assignedAnswer() },
       position: { ok: true, value: AIRBORNE_INBOUND },
     });
 
     expect(await screen.findByText('Updated just now')).toBeInTheDocument();
-    expect(screen.getByText('Paris CDG → Nice NCE')).toBeInTheDocument();
-    expect(
-      screen.getByText('Scheduled departure 14:30 CDG'),
-    ).toBeInTheDocument();
 
-    const plane = section('Your plane');
-    expect(plane.getByText('Plane F-GKXC · A320neo')).toBeInTheDocument();
-    expect(
-      plane.getByText('In the air from Lisbon, lands 14:05 CDG'),
-    ).toBeInTheDocument();
-    expect(
-      plane.getByText('Position data: adsb.lol contributors (ODbL)'),
-    ).toBeInTheDocument();
+    const card = section('Your flight');
+    expect(card.getByText('Paris')).toBeInTheDocument();
+    expect(card.getByText('CDG')).toBeInTheDocument();
+    expect(card.getByText('Nice')).toBeInTheDocument();
+    expect(card.getByText('NCE')).toBeInTheDocument();
+    expect(card.getByText('14:40')).toBeInTheDocument();
+    expect(card.getByText('+10 min late')).toBeInTheDocument();
+    expect(card.getByText('1h 30m')).toBeInTheDocument();
+    expect(card.getByText('Leaves in 3h 40m')).toBeInTheDocument();
+    expect(card.getByText('16:10')).toBeInTheDocument();
+    expect(card.getByText('Estimate')).toBeInTheDocument();
+    expect(card.getByText('F-GKXC · A320neo')).toBeInTheDocument();
 
-    const prediction = section('Departure');
+    const prediction = section('Why 14:40');
     expect(prediction.getByText('Estimate')).toBeInTheDocument();
-    expect(prediction.getByText('14:40 CDG')).toBeInTheDocument();
-    expect(prediction.getByText('Predicted departure')).toBeInTheDocument();
-    expect(prediction.getByText('+10 min')).toBeInTheDocument();
+    expect(prediction.getByText('Inbound AF7521 expected')).toBeInTheDocument();
+    expect(prediction.getByText('14:05')).toBeInTheDocument();
+    expect(prediction.getByText('+ turnaround (A320neo)')).toBeInTheDocument();
+    expect(prediction.getByText('35 min')).toBeInTheDocument();
+    expect(prediction.getByText('= Predicted departure')).toBeInTheDocument();
+    expect(prediction.getByText('14:40')).toBeInTheDocument();
+    expect(prediction.getByText('Airline (scheduled)')).toBeInTheDocument();
+    expect(prediction.getByText('14:30')).toBeInTheDocument();
+
+    const day = section("The plane's day");
     expect(
-      prediction.getByText('Inbound AF7521 expected at 14:05 CDG'),
+      day.getByText('F-GKXC since its overnight stop at Paris'),
     ).toBeInTheDocument();
     expect(
-      prediction.getByText('+ 35 min turnaround (A320neo)'),
+      day.getByText('In the air from Lisbon, lands 14:05 CDG'),
     ).toBeInTheDocument();
-    expect(prediction.getByText('= 14:40 CDG')).toBeInTheDocument();
     expect(
-      prediction.getByText('Airline: 14:30 CDG (scheduled)'),
+      day.getByText('Position data: adsb.lol contributors (ODbL)'),
     ).toBeInTheDocument();
 
     expect(proxy.calls).toEqual(['flight 2026-12-22', 'position F-GKXC']);
@@ -96,7 +102,7 @@ describe('the Tracked Flight screen', () => {
     ).toBe(NOW);
   });
 
-  it('lists the Rotation with its Turnarounds, highlighting the Inbound Leg', async () => {
+  it('lists the Rotation with its Turnarounds, flagging a Turnaround too short', async () => {
     await openFlight({
       flight: { ok: true, value: assignedAnswer() },
       position: { ok: true, value: AIRBORNE_INBOUND },
@@ -107,17 +113,19 @@ describe('the Tracked Flight screen', () => {
     );
     const legs = day.getAllByRole('listitem').map((item) => item.textContent);
     expect(legs).toEqual([
-      expect.stringContaining('AF7520 CDG → LIS'),
-      expect.stringContaining('66 min on the ground at LIS'),
-      expect.stringContaining('AF7521 LIS → CDG'),
-      expect.stringContaining('25 min on the ground at CDG'),
+      expect.stringContaining('AF7520'),
+      '66 min on the ground at LIS',
+      expect.stringContaining('AF7521'),
+      '25 min at CDG, needs 35',
       expect.stringContaining('AF1504 CDG → NCE'),
     ]);
-    expect(legs[0]).toContain('Departure 08:03 CDG (actual)');
+    expect(legs[0]).toContain('08:03Departed');
     expect(legs[0]).toContain('Landed');
-    expect(legs[2]).toContain('Inbound');
-    expect(legs[2]).toContain('Arrival 14:05 CDG (expected)');
+    expect(legs[2]).toContain('In the air · Inbound');
+    expect(legs[2]).toContain('14:05Expected');
+    expect(legs[2]).toContain('3h 05m left');
     expect(legs[4]).toContain('Your flight');
+    expect(legs[4]).toContain('14:40');
   });
 
   it('shows an Unassigned flight with its Airline Times and planned type', async () => {
@@ -125,16 +133,20 @@ describe('the Tracked Flight screen', () => {
       flight: { ok: true, value: unassignedAnswer() },
     });
 
-    const plane = section('Your plane');
     expect(
-      await plane.findByText('Plane not assigned yet'),
+      await screen.findByText('Plane not assigned yet'),
     ).toBeInTheDocument();
-    expect(plane.getByText('Planned aircraft: A318')).toBeInTheDocument();
+    const card = section('Your flight');
+    expect(card.getByText('Planned aircraft: A318')).toBeInTheDocument();
+    expect(card.getByText('14:30')).toBeInTheDocument();
+    expect(card.getByText('On time')).toBeInTheDocument();
+    expect(card.getByText('16:00')).toBeInTheDocument();
     expect(
-      section('Departure').getByText(
+      section('Predicted departure').getByText(
         'No prediction until a plane is assigned.',
       ),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: "The plane's day" })).toBeNull();
     expect(proxy.calls).toEqual(['flight 2026-12-22']);
   });
 
@@ -176,7 +188,7 @@ describe('the Tracked Flight screen', () => {
       await screen.findByText('Offline · updated 10:02'),
     ).toBeInTheDocument();
     expect(
-      section('Your plane').getByText('Plane F-GKXC · A320neo'),
+      section('Your flight').getByText('F-GKXC · A320neo'),
     ).toBeInTheDocument();
   });
 
@@ -192,7 +204,7 @@ describe('the Tracked Flight screen', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Updated 58 min ago')).toBeInTheDocument();
-    expect(section('Departure').getByText('14:40 CDG')).toBeInTheDocument();
+    expect(section('Your flight').getByText('14:40')).toBeInTheDocument();
   });
 
   it('says when the Access Code is refused', async () => {
@@ -296,7 +308,7 @@ describe('the Tracked Flight screen', () => {
     expect(proxy.calls).toEqual([]);
   });
 
-  it('switches the headline to the airline’s time, and keeps the choice', async () => {
+  it('switches the card to the Airline Times, and keeps the choice', async () => {
     const settings = inMemorySettings({ accessCode: ACCESS_CODE });
     const user = userEvent.setup();
     renderApp({
@@ -313,11 +325,12 @@ describe('the Tracked Flight screen', () => {
 
     await user.click(await screen.findByRole('radio', { name: 'Airline' }));
 
-    const departure = section('Departure');
-    expect(departure.getByText('Airline time')).toBeInTheDocument();
-    expect(departure.getByText('14:30 CDG')).toBeInTheDocument();
+    const card = section('Your flight');
+    expect(card.getByText('14:30')).toBeInTheDocument();
+    expect(card.getByText('On time')).toBeInTheDocument();
+    expect(card.getByText('16:00')).toBeInTheDocument();
     expect(
-      departure.getByText('Predicted: 14:40 CDG (+10 min)'),
+      section('Predicted departure').getByText('14:40'),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(settings.current().timeView).toBe('airline');
@@ -340,14 +353,16 @@ describe('the Tracked Flight screen', () => {
       await screen.findByRole('button', { name: 'Open AF1504 on Tue 22 Dec' }),
     );
 
-    await user.click(await screen.findByRole('radio', { name: 'Phone time' }));
+    await user.click(await screen.findByRole('radio', { name: 'Phone' }));
 
     expect(
       screen.getByText("Times in your phone's time zone (GMT-5)"),
     ).toBeInTheDocument();
-    expect(section('Departure').getByText('08:40')).toBeInTheDocument();
+    expect(section('Your flight').getByText('08:40')).toBeInTheDocument();
     expect(
-      section('Your plane').getByText('In the air from Lisbon, lands 08:05'),
+      section("The plane's day").getByText(
+        'In the air from Lisbon, lands 08:05',
+      ),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(settings.current().clock).toBe('device');
@@ -370,7 +385,9 @@ describe('the Tracked Flight screen', () => {
     );
 
     expect(await screen.findByRole('radio', { name: 'Airline' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Phone time' })).toBeChecked();
-    expect(section('Departure').getByText('Airline time')).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Phone' })).toBeChecked();
+    expect(
+      screen.getByRole('heading', { name: 'Predicted departure' }),
+    ).toBeInTheDocument();
   });
 });

@@ -86,6 +86,10 @@ _Avoid_: Raw times, official times
 The app's own estimate of the earliest realistic departure of the Tracked Flight: the Inbound Leg's arrival (actual, else estimated, else scheduled) plus the Minimum Turnaround, never earlier than the scheduled departure. It is always labelled as an estimate and shown with its steps.
 _Avoid_: Real delay, forecast
 
+**Predicted Arrival**:
+The Predicted Departure plus the Tracked Flight's scheduled flight time. Shown with the Predicted Departure, and labelled as an estimate too.
+_Avoid_: ETA (that is the airline's estimated arrival)
+
 **Time View**:
 Which time is shown for the Tracked Flight: Predicted (the default) or Airline. The Traveller switches it, and the phone remembers the choice.
 _Avoid_: Mode, raw/estimated

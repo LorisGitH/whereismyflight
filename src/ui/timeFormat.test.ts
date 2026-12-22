@@ -44,6 +44,15 @@ describe('createTimeFormatter in Airport Time', () => {
     expect(time.at(utc('2027-03-28T01:00'), AIRPORTS.CDG)).toBe('03:00 CDG');
   });
 
+  it('gives the bare clock time in the airport’s zone for cards', () => {
+    expect(time.clockTime(REDEYE.departure.scheduled, REDEYE.origin)).toBe(
+      '18:30',
+    );
+    expect(time.clockTime(REDEYE.arrival.scheduled, REDEYE.destination)).toBe(
+      '07:50',
+    );
+  });
+
   it('names no zone: each time carries its airport', () => {
     expect(time.zoneName).toBeUndefined();
   });
@@ -56,6 +65,9 @@ describe('createTimeFormatter in Device Time', () => {
     expect(time.at(REDEYE.departure.scheduled, REDEYE.origin)).toBe('18:30');
     expect(time.at(REDEYE.arrival.scheduled, REDEYE.destination)).toBe('01:50');
     expect(time.at(ONWARD.arrival.scheduled, ONWARD.destination)).toBe('05:50');
+    expect(time.clockTime(ONWARD.arrival.scheduled, ONWARD.destination)).toBe(
+      '05:50',
+    );
   });
 
   it('names the phone’s zone by its offset now', () => {

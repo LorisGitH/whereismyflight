@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIRPORTS, leg, utc } from './legFixtures.ts';
+import { leg, utc } from './legFixtures.ts';
 import type { FlightAnswer } from './flightAnswer.ts';
 import type { LegStatus } from './leg.ts';
 import {
@@ -53,7 +53,13 @@ const assigned = (
   legs,
 });
 
-const route = { from: AIRPORTS.CDG, to: AIRPORTS.NCE };
+const airlineTimes = {
+  departure: utc('2026-12-22T13:30'),
+  departureSource: 'scheduled',
+  arrival: utc('2026-12-22T15:00'),
+  arrivalSource: 'scheduled',
+  delayMinutes: 0,
+} as const;
 
 describe('summarizeTrackedFlight', () => {
   it('says a flight beyond the Lookahead Window is not looked up yet', () => {
@@ -83,20 +89,25 @@ describe('summarizeTrackedFlight', () => {
 
     expect(summarizeTrackedFlight(record, NOW)).toEqual({
       kind: 'unassigned',
-      route,
+      leg: own(),
+      times: airlineTimes,
     });
   });
 
-  it('gives the plane and the Predicted Departure', () => {
+  it('gives the plane and the Predicted Departure and Arrival', () => {
     const record = fetched(assigned([inbound('2026-12-22T13:05'), own()]));
 
     expect(summarizeTrackedFlight(record, NOW)).toEqual({
       kind: 'assigned',
-      route,
+      leg: own(),
       registration: 'F-GKXC',
-      departure: utc('2026-12-22T13:40'),
-      predicted: true,
-      delayMinutes: 10,
+      times: {
+        departure: utc('2026-12-22T13:40'),
+        departureSource: 'predicted',
+        arrival: utc('2026-12-22T15:10'),
+        arrivalSource: 'predicted',
+        delayMinutes: 10,
+      },
     });
   });
 
@@ -105,10 +116,9 @@ describe('summarizeTrackedFlight', () => {
 
     expect(summarizeTrackedFlight(record, NOW)).toEqual({
       kind: 'assigned',
-      route,
+      leg: own(),
       registration: 'F-GKXC',
-      departure: utc('2026-12-22T13:30'),
-      predicted: false,
+      times: airlineTimes,
     });
   });
 
@@ -117,7 +127,7 @@ describe('summarizeTrackedFlight', () => {
 
     expect(summarizeTrackedFlight(record, NOW)).toEqual({
       kind: 'cancelled',
-      route,
+      leg: own('cancelled'),
     });
   });
 });

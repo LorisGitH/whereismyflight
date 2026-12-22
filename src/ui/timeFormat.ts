@@ -8,6 +8,8 @@ export interface TimeFormatter {
   clock: Clock;
   /** `14:05 LIS` in Airport Time; `14:05` in the phone's zone in Device Time. */
   at(instant: Instant, airport: Airport): string;
+  /** `14:05`, in the same zone as `at`, for cards that already name the airports. */
+  clockTime(instant: Instant, airport: Airport): string;
   /** Device Time only: the phone's zone, e.g. `GMT+1`, to name once on screen. */
   zoneName?: string;
 }
@@ -22,11 +24,14 @@ export function createTimeFormatter(
       clock,
       at: (instant, airport) =>
         `${formatLocalTime(instant, airport.timeZone)} ${airport.code}`,
+      clockTime: (instant, airport) =>
+        formatLocalTime(instant, airport.timeZone),
     };
   }
   return {
     clock,
     at: (instant) => formatLocalTime(instant, deviceTimeZone),
+    clockTime: (instant) => formatLocalTime(instant, deviceTimeZone),
     zoneName: offsetName(deviceTimeZone, now),
   };
 }
