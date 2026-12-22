@@ -174,7 +174,7 @@ describe('the list of flights', () => {
     });
 
     expect(
-      (await list()).getByText('Looked up from 2 days before departure'),
+      (await list()).getByText('Lookups start 2 days before departure'),
     ).toBeInTheDocument();
   });
 
@@ -230,6 +230,57 @@ describe('settings', () => {
       await screen.findByText(
         "WhereIsMyFlight can't store data in this browser. Private browsing can block storage: try a normal window.",
       ),
+    ).toBeInTheDocument();
+  });
+});
+
+describe('refreshing the list', () => {
+  it('looks up stale flights within the Lookahead Window when the app opens', async () => {
+    const proxy = fakeProxy(ACCESS_CODE, true, {
+      flight: { ok: true, value: fetchedAnswer() },
+      position: { ok: true, value: { kind: 'notSeen' } },
+    });
+    renderApp({
+      trackedFlights: inMemoryTrackedFlights([
+        newTrackedFlightRecord(AF1504, NOW),
+        newTrackedFlightRecord({ ...AF1504, date: '2026-12-30' }, NOW),
+      ]),
+      proxy,
+    });
+
+    expect(
+      await screen.findByText('Plane F-GKXC · predicted 14:40, +10 min'),
+    ).toBeInTheDocument();
+    expect(proxy.calls).toEqual(['flight 2026-12-22', 'position F-GKXC']);
+  });
+
+  it('leaves alone a flight looked up less than 5 minutes ago', async () => {
+    const proxy = fakeProxy(ACCESS_CODE, true, {
+      flight: { ok: true, value: fetchedAnswer() },
+    });
+    const fresh = recordSnapshot(newTrackedFlightRecord(AF1504, NOW), {
+      fetchedAt: NOW - 2 * 60_000,
+      flight: fetchedAnswer(),
+    });
+    renderApp({ trackedFlights: inMemoryTrackedFlights([fresh]), proxy });
+
+    await screen.findByText('Plane F-GKXC · predicted 14:40, +10 min');
+    expect(proxy.calls).toEqual([]);
+  });
+
+  it('looks up a flight as soon as it is added', async () => {
+    const user = userEvent.setup();
+    const proxy = fakeProxy(ACCESS_CODE, true, {
+      flight: { ok: true, value: fetchedAnswer() },
+      position: { ok: true, value: { kind: 'notSeen' } },
+    });
+    renderApp({ proxy });
+
+    await user.type(await screen.findByLabelText(/Flight number/), 'AF1504');
+    await user.click(screen.getByRole('button', { name: 'Add flight' }));
+
+    expect(
+      await screen.findByText('Plane F-GKXC · predicted 14:40, +10 min'),
     ).toBeInTheDocument();
   });
 });

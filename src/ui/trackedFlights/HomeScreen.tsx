@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CalendarDate } from '../../domain/calendarDate';
+import type { TrackedFlightRefresher } from '../../domain/flight/refresh';
+import { isRefreshable, isStale } from '../../domain/flight/refreshPolicy';
 import type { TrackedFlight } from '../../domain/flight/trackedFlight';
 import {
   newTrackedFlightRecord,
@@ -13,14 +15,19 @@ import { TrackedFlightList } from './TrackedFlightList';
 
 interface HomeScreenProps {
   trackedFlights: TrackedFlightRepository;
+  refresher: TrackedFlightRefresher;
   now: () => Instant;
   today: CalendarDate;
   onOpen: (id: string) => void;
 }
 
-/** The Tracked Flights, and the form to add one. */
+/**
+ * The Tracked Flights, and the form to add one. Opening it looks up the stale flights
+ * within the Lookahead Window, one after another; a flight is looked up once added.
+ */
 export function HomeScreen({
   trackedFlights,
+  refresher,
   now,
   today,
   onOpen,
@@ -49,11 +56,36 @@ export function HomeScreen({
     };
   }, [trackedFlights, version]);
 
+  useEffect(() => {
+    let active = true;
+    // A function, so TypeScript doesn't assume `active` is still true after a lookup.
+    const stillActive = () => active;
+    const refreshStale = async () => {
+      for (const record of await trackedFlights.list()) {
+        if (!stillActive()) return;
+        if (!isRefreshable(record, now()) || !isStale(record, now())) continue;
+        await refresher.refresh(record);
+        if (stillActive()) setVersion((current) => current + 1);
+      }
+    };
+    // A failed lookup leaves the flight as it was; its own screen says why.
+    refreshStale().catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [trackedFlights, refresher, now]);
+
   const add = async (flight: TrackedFlight) => {
-    const added = await trackedFlights.add(
-      newTrackedFlightRecord(flight, now()),
-    );
-    if (added === 'added') reload();
+    const record = newTrackedFlightRecord(flight, now());
+    const added = await trackedFlights.add(record);
+    if (added !== 'added') return added;
+    reload();
+    if (isRefreshable(record, now())) {
+      void refresher
+        .refresh(record)
+        .then(reload)
+        .catch(() => undefined);
+    }
     return added;
   };
 

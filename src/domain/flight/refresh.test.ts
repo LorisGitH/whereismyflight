@@ -3,7 +3,10 @@ import type { Position } from '../aircraft/position.ts';
 import type { ProxyApi, ProxyResult } from '../proxyApi.ts';
 import type { FlightAnswer } from './flightAnswer.ts';
 import { leg, utc } from './legFixtures.ts';
-import { refreshTrackedFlight } from './refresh.ts';
+import {
+  createTrackedFlightRefresher,
+  refreshTrackedFlight,
+} from './refresh.ts';
 import type { TrackedFlightRepository } from './trackedFlightRepository.ts';
 import {
   newTrackedFlightRecord,
@@ -144,5 +147,40 @@ describe('refreshTrackedFlight', () => {
 
     expect(problem).toEqual({ error: 'beyondLookahead' });
     expect(calls).toEqual([]);
+  });
+});
+
+describe('createTrackedFlightRefresher', () => {
+  it('shares one lookup between simultaneous refreshes of the same flight', async () => {
+    let calls = 0;
+    const proxy: ProxyApi = {
+      checkAccessCode: () => Promise.resolve('valid'),
+      fetchFlight: () => {
+        calls += 1;
+        return Promise.resolve({ ok: true, value: answer() });
+      },
+      fetchPosition: () => Promise.resolve({ ok: true, value: AIRBORNE }),
+    };
+    const repository = { save: () => Promise.resolve() } as Pick<
+      TrackedFlightRepository,
+      'save'
+    > as TrackedFlightRepository;
+    const refresher = createTrackedFlightRefresher({
+      proxy,
+      repository,
+      accessCode: 'code',
+      now: () => NOW,
+    });
+    const record = newTrackedFlightRecord(AF1504, NOW);
+
+    const [first, second] = await Promise.all([
+      refresher.refresh(record),
+      refresher.refresh(record),
+    ]);
+    expect(calls).toBe(1);
+    expect(second).toBe(first);
+
+    await refresher.refresh(record);
+    expect(calls).toBe(2);
   });
 });

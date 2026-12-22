@@ -1,27 +1,38 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { predictDeparture } from '../../domain/flight/prediction';
-import { refreshTrackedFlight } from '../../domain/flight/refresh';
+import type { TrackedFlightRefresher } from '../../domain/flight/refresh';
+import {
+  isRefreshable,
+  stopsRefreshing,
+} from '../../domain/flight/refreshPolicy';
+import { isWithinLookahead } from '../../domain/flight/lookahead';
 import { buildRotation } from '../../domain/flight/rotation';
 import { formatTicketedFlightNumber } from '../../domain/flight/ticketedFlightNumber';
 import type { TrackedFlightRecord } from '../../domain/flight/trackedFlightRecord';
 import type { TrackedFlightRepository } from '../../domain/flight/trackedFlightRepository';
-import type { ProxyApi, ProxyProblem } from '../../domain/proxyApi';
+import type { ProxyProblem } from '../../domain/proxyApi';
 import { minutesBetween, type Instant } from '../../domain/time';
 import { formatLocalTime } from '../time';
 import { describeProblem } from './describeProblem';
 import { PlaneSection } from './PlaneSection';
 import { PredictionSection } from './PredictionSection';
+import {
+  createRefreshLoop,
+  documentVisibility,
+  type PageVisibility,
+  type RefreshLoop,
+} from './refreshLoop';
 import { RotationList } from './RotationList';
 
 interface FlightScreenProps {
   id: string;
   trackedFlights: TrackedFlightRepository;
-  proxy: ProxyApi;
-  accessCode: string;
+  refresher: TrackedFlightRefresher;
   now: () => Instant;
   /** The phone's time zone, for when data was fetched. */
   timeZone: string;
+  visibility?: PageVisibility;
 }
 
 type View =
@@ -36,51 +47,89 @@ type View =
 
 /**
  * One Tracked Flight: its plane, where that plane is, the Predicted Departure and the
- * Rotation. It is looked up again on opening; the last Snapshot shows meanwhile, and
- * stays when the lookup fails.
+ * Rotation. It is looked up on opening, then every few minutes while visible, and on
+ * demand (ADR 0006); the last Snapshot shows meanwhile, and stays when a lookup fails.
  */
 export function FlightScreen({
   id,
   trackedFlights,
-  proxy,
-  accessCode,
+  refresher,
   now,
   timeZone,
+  visibility = documentVisibility,
 }: FlightScreenProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<View>({ status: 'loading' });
+  const loop = useRef<RefreshLoop>(undefined);
+  // Re-renders every half minute, so "Updated 3 min ago" stays true.
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const ticker = setInterval(() => {
+      setTick((tick) => tick + 1);
+    }, 30_000);
+    return () => {
+      clearInterval(ticker);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
-    // A function, so TypeScript doesn't assume `active` is still true after the lookup.
+    // A function, so TypeScript doesn't assume `active` is still true after a lookup.
     const stillActive = () => active;
+    let latest: TrackedFlightRecord | undefined;
+
     trackedFlights
       .get(id)
-      .then(async (stored) => {
+      .then((stored) => {
         if (!stillActive()) return;
         if (!stored) {
           setView({ status: 'missing' });
           return;
         }
-        setView({ status: 'refreshing', record: stored });
-        const { record, problem } = await refreshTrackedFlight({
-          record: stored,
-          proxy,
-          repository: trackedFlights,
-          accessCode,
+        latest = stored;
+        setView({ status: 'ready', record: stored });
+        const refreshLoop = createRefreshLoop({
+          async refresh() {
+            // The stored record is the truth: it holds the Registration last seen.
+            const current = await trackedFlights.get(id);
+            if (!stillActive()) return 'stop';
+            if (!current) {
+              setView({ status: 'missing' });
+              return 'stop';
+            }
+            setView({ status: 'refreshing', record: current });
+            const { record, problem } = await refresher.refresh(current);
+            latest = record;
+            if (stillActive()) {
+              setView({
+                status: 'ready',
+                record,
+                ...(problem ? { problem } : {}),
+              });
+            }
+            if (!problem) return 'ok';
+            return stopsRefreshing(problem) ? 'stop' : 'failed';
+          },
+          canRefresh: () =>
+            latest !== undefined && isRefreshable(latest, now()),
+          visibility,
+          lastRefreshedAt: stored.snapshot?.fetchedAt,
           now,
         });
-        if (stillActive()) {
-          setView({ status: 'ready', record, ...(problem ? { problem } : {}) });
-        }
+        loop.current = refreshLoop;
+        refreshLoop.start();
       })
       .catch(() => {
         if (stillActive()) setView({ status: 'storageFailed' });
       });
+
     return () => {
       active = false;
+      loop.current?.stop();
+      loop.current = undefined;
     };
-  }, [id, trackedFlights, proxy, accessCode, now]);
+  }, [id, trackedFlights, refresher, now, visibility]);
 
   if (view.status === 'loading') {
     return <p role="status">{t('app.loading')}</p>;
@@ -122,6 +171,8 @@ export function FlightScreen({
   };
   // Offline with a Snapshot, the "Offline · updated" line says it all.
   const showProblem = problem && !(problem.error === 'unreachable' && snapshot);
+  const refreshable = isRefreshable(record, now());
+  const beyondLookahead = !isWithinLookahead(trackedFlight.date, now());
 
   return (
     <article className="flight-screen" aria-labelledby="flight-title">
@@ -154,12 +205,29 @@ export function FlightScreen({
             </p>
           </>
         )}
-        {dataAge() && (
-          <p className="muted" role="status">
-            {dataAge()}
-          </p>
-        )}
+        <div className="flight-screen__freshness">
+          {dataAge() && (
+            <p className="muted" role="status">
+              {dataAge()}
+            </p>
+          )}
+          {refreshable && (
+            <button
+              type="button"
+              className="button button--quiet"
+              disabled={view.status === 'refreshing'}
+              onClick={() => void loop.current?.refreshNow()}
+            >
+              {view.status === 'refreshing'
+                ? t('flight.refreshing')
+                : t('flight.refresh')}
+            </button>
+          )}
+        </div>
       </header>
+      {beyondLookahead && !problem && (
+        <p className="muted">{t('problem.beyondLookahead')}</p>
+      )}
       {showProblem && (
         <p role="alert" className="field__error">
           {describeProblem(problem, trackedFlight, t)}
