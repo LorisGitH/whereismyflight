@@ -1,22 +1,120 @@
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TrackedFlightRepository } from '../domain/flight/trackedFlightRepository';
+import type { ProxyApi } from '../domain/proxyApi';
+import type { Settings } from '../domain/settings/settings';
+import type { SettingsRepository } from '../domain/settings/settingsRepository';
+import { localDate, type Instant } from '../domain/time';
+import { AccessCodeForm } from './settings/AccessCodeForm';
+import { HomeScreen } from './trackedFlights/HomeScreen';
 
-export function App() {
+interface AppProps {
+  trackedFlights: TrackedFlightRepository;
+  settings: SettingsRepository;
+  proxy: ProxyApi;
+  now?: () => Instant;
+  /** The phone's time zone, for "today". */
+  timeZone?: string;
+}
+
+type Screen = 'home' | 'settings';
+
+export function App({
+  trackedFlights,
+  settings: settingsRepository,
+  proxy,
+  now = Date.now,
+  timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
+}: AppProps) {
   const { t } = useTranslation();
+  const [settings, setSettings] = useState<Settings | 'loading' | 'failed'>(
+    'loading',
+  );
+  const [screen, setScreen] = useState<Screen>('home');
 
+  useEffect(() => {
+    settingsRepository.load().then(setSettings, () => {
+      setSettings('failed');
+    });
+  }, [settingsRepository]);
+
+  const saveAccessCode = async (accessCode: string) => {
+    if (typeof settings !== 'object') return;
+    const next = { ...settings, accessCode };
+    await settingsRepository.save(next);
+    setSettings(next);
+  };
+
+  const content = () => {
+    if (settings === 'loading') return <p role="status">{t('app.loading')}</p>;
+    if (settings === 'failed') {
+      return (
+        <p role="alert" className="field__error">
+          {t('app.storageUnavailable')}
+        </p>
+      );
+    }
+    if (settings.accessCode === undefined) {
+      return (
+        <section className="card" aria-labelledby="access-title">
+          <h2 id="access-title" className="card__title">
+            {t('accessCode.title')}
+          </h2>
+          <p className="card__intro">{t('accessCode.intro')}</p>
+          <AccessCodeForm
+            proxy={proxy}
+            submitLabel={t('accessCode.continue')}
+            onAccepted={saveAccessCode}
+          />
+        </section>
+      );
+    }
+    if (screen === 'settings') {
+      return (
+        <section className="card" aria-labelledby="settings-title">
+          <h2 id="settings-title" className="card__title">
+            {t('settings.title')}
+          </h2>
+          <AccessCodeForm
+            proxy={proxy}
+            initialCode={settings.accessCode}
+            submitLabel={t('accessCode.save')}
+            onAccepted={saveAccessCode}
+          />
+        </section>
+      );
+    }
+    return (
+      <HomeScreen
+        trackedFlights={trackedFlights}
+        now={now}
+        today={localDate(now(), timeZone)}
+      />
+    );
+  };
+
+  const ready =
+    typeof settings === 'object' && settings.accessCode !== undefined;
   return (
     <div className="shell">
       <header className="shell__header">
-        <h1 className="shell__title">{t('app.name')}</h1>
-        <p className="shell__tagline">{t('app.tagline')}</p>
+        <div>
+          <h1 className="shell__title">{t('app.name')}</h1>
+          <p className="shell__tagline">{t('app.tagline')}</p>
+        </div>
+        {ready && (
+          <button
+            type="button"
+            className="button button--quiet"
+            onClick={() => {
+              setScreen(screen === 'home' ? 'settings' : 'home');
+            }}
+          >
+            {screen === 'home' ? t('nav.settings') : t('nav.back')}
+          </button>
+        )}
       </header>
-      <main className="shell__main">
-        <section className="empty" aria-labelledby="empty-title">
-          <h2 id="empty-title" className="empty__title">
-            {t('trackedFlights.emptyTitle')}
-          </h2>
-          <p className="empty__body">{t('trackedFlights.emptyBody')}</p>
-        </section>
-      </main>
+      <main className="shell__main">{content()}</main>
     </div>
   );
 }
